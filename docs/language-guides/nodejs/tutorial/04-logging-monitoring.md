@@ -598,16 +598,18 @@ graph TD
 
 ### Verify the Connection
 
+`APPLICATIONINSIGHTS_CONNECTION_STRING` holds a secret-capable connection string, so this check projects only `name` to confirm presence without printing the value:
+
 ```bash
 az webapp config appsettings list \
   --resource-group $RG \
   --name $APP_NAME \
-  --query "[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING']"
+  --query "[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING'].name"
 ```
 
 | Command/Code | Purpose |
 |--------------|---------|
-| `az webapp config appsettings list ... --query "[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING']"` | Checks whether the App Insights connection string is configured |
+| `az webapp config appsettings list ... --query "[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING'].name"` | Checks whether the App Insights connection string setting is present, without printing its value |
 
 ### Access Application Insights
 

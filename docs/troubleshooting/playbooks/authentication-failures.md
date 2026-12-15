@@ -139,21 +139,25 @@ flowchart TD
 
 4. **Review related app settings**
 
+    `MICROSOFT_PROVIDER_AUTHENTICATION_SECRET` matches the `MICROSOFT_PROVIDER` filter and is itself a client secret, so this inventory is name-only; it never projects `value`.
+
     ```bash
     az webapp config appsettings list \
         --resource-group $RG \
         --name $APP_NAME \
-        --query "[?contains(name, 'WEBSITE_AUTH') || contains(name, 'MICROSOFT_PROVIDER')].{name:name,value:value}" \
+        --query "[?contains(name, 'WEBSITE_AUTH') || contains(name, 'MICROSOFT_PROVIDER')].name" \
         --output table
     ```
 
     | Command | Purpose |
     |---------|---------|
-    | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?contains(name, 'WEBSITE_AUTH') \|\| contains(name, 'MICROSOFT_PROVIDER')].{name:name,value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+    | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?contains(name, 'WEBSITE_AUTH') \|\| contains(name, 'MICROSOFT_PROVIDER')].name" --output table` | Lists the names of auth-related app settings so you can verify which keys are present, without exposing any value. |
     | `--resource-group $RG` | Selects the resource group that contains the target web app or related resource. |
     | `--name $APP_NAME` | Specifies the target web app name for this command. |
-    | `--query "[?contains(name, 'WEBSITE_AUTH') \|\| contains(name, 'MICROSOFT_PROVIDER')].{name:name,value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
+    | `--query "[?contains(name, 'WEBSITE_AUTH') \|\| contains(name, 'MICROSOFT_PROVIDER')].name"` | Filters the returned list with JMESPath to auth-related names, then projects only `name` because the match includes `MICROSOFT_PROVIDER_AUTHENTICATION_SECRET`, a client secret value. |
     | `--output table` | Formats the command output as a readable table for quick triage. |
+
+    To confirm one non-secret value such as `WEBSITE_AUTH_DEFAULT_PROVIDER`, filter on that exact name instead: `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='WEBSITE_AUTH_DEFAULT_PROVIDER'].value" --output tsv`. Do not apply this filtered-value pattern to `MICROSOFT_PROVIDER_AUTHENTICATION_SECRET` or any other provider secret setting.
 
 `Diagnose and solve problems` is this playbook's Portal entry point for authentication failures. The `Configuration and Management` card links directly to `Investigate EasyAuth errors`, which is the detector to open before running the KQL queries below; neighboring links such as `IP Address Configuration` and `All Scaling Operations` provide context when an auth failure correlates with a network or scale change.
 

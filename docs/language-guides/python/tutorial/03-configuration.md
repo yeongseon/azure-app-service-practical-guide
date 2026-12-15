@@ -137,14 +137,15 @@ az webapp config appsettings set \
 ### Validate effective settings
 
 ```bash
-az webapp config appsettings list --resource-group $RG --name $APP_NAME
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='DB_PASSWORD']"
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group $RG --name $APP_NAME` | Lists the effective application settings currently configured on the web app. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='DB_PASSWORD']"` | Lists only the `DB_PASSWORD` setting just configured, so no other app setting value is printed. |
 | `--resource-group $RG` | Reads settings from the target resource group. |
 | `--name $APP_NAME` | Reads settings for the specified App Service app. |
+| `--query "[?name=='DB_PASSWORD']"` | Filters the settings list to the one named entry; its `value` field is a Key Vault reference expression, not the resolved secret. |
 
 Masked example:
 

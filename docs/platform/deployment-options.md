@@ -299,11 +299,17 @@ az resource update \
   --parent "sites/$APP_NAME" \
   --set properties.allow=true
 
-# 2. Get FTPS URL and credentials from publish profile
-az webapp deployment list-publishing-profiles \
-  --resource-group $RG \
-  --name $APP_NAME \
-  --output json
+# 2. Get FTPS URL and credentials from publish profile, locally only: never share this output,
+#    write it to a fresh owner-only file, and delete it after use.
+(
+  umask 077
+  profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)
+  az webapp deployment list-publishing-profiles \
+    --resource-group $RG \
+    --name $APP_NAME \
+    --output json > "$profile_file"
+  echo "$profile_file"
+)
 
 # 3. Upload a file via FTPS
 curl --ftp-ssl \
@@ -317,9 +323,15 @@ curl --ftp-ssl \
 | `--name ftp` | Target the FTP policy resource (use `scm` for SCM basic auth) |
 | `--resource-type sites/basicPublishingCredentialsPolicies` | Policy resource type for publishing credentials |
 | `--set properties.allow=true` | Enables basic authentication for FTP |
-| `list-publishing-profiles` | Returns FTP URL, username, and password for the app |
+| `( ... )` | Runs the enclosed commands in a subshell so `umask 077` affects only this capture, not the rest of your shell session |
+| `umask 077` | Restricts default file permissions so the file `mktemp` creates next is owner-only from the moment it exists |
+| `profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)` | Creates a new, uniquely named, owner-only-permission file instead of redirecting into a possibly pre-existing file with looser permissions |
+| `list-publishing-profiles` | Returns FTP URL, username, and password for the app; writes only to the restricted local file, never to shared output |
 | `curl --ftp-ssl` | Initiates an FTPS (TLS) connection instead of plain FTP |
 | `--upload-file` | Local file path to upload |
+
+Note the printed `$profile_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
+
 
 | Field | Example value |
 |---|---|

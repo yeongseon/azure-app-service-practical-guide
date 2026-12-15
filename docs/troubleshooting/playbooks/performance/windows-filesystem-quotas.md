@@ -127,21 +127,30 @@ Confirm expected App Service filesystem quota by plan tier and current footprint
 - Diagnostic dumps: under app data and diagnostics folders beneath `D:\home`
 
 ### Kudu first look commands
-Use Kudu API to get immediate size evidence before deleting anything.
+Use Kudu API to get immediate size evidence before deleting anything. The publishing profile carries the plaintext `<kudu-user>:<kudu-password>` credentials used below, so fetch it locally only: write it to a fresh owner-only file, never paste it into chat, tickets, or support evidence, and delete the file after use.
 
 ```bash
-az webapp deployment list-publishing-profiles --resource-group <resource-group> --name <app-name>
+(
+  umask 077
+  profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)
+  az webapp deployment list-publishing-profiles --resource-group <resource-group> --name <app-name> --output json > "$profile_file"
+  echo "$profile_file"
+)
 az webapp show --resource-group <resource-group> --name <app-name>
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp deployment list-publishing-profiles --resource-group <resource-group> --name <app-name>` | Lists publishing profiles for this web app so you can inspect deployment endpoints and publishing configuration. |
+| `( ... )` | Runs the enclosed commands in a subshell so `umask 077` affects only this capture, not the rest of your shell session. |
+| `umask 077` | Restricts default file permissions so the file `mktemp` creates next is owner-only from the moment it exists. |
+| `profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)` | Creates a new, uniquely named, owner-only-permission file instead of redirecting into a possibly pre-existing file with looser permissions. |
+| `az webapp deployment list-publishing-profiles --resource-group <resource-group> --name <app-name> --output json > "$profile_file"` | Writes the publishing profiles, including the Kudu credentials used by the `curl` command below, only to the freshly created local file. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
 | `az webapp show --resource-group <resource-group> --name <app-name>` | Shows the web app resource so you can inspect the current control-plane configuration and state. |
-| `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
-| `--name <app-name>` | Targets this web app. |
+
+Note the printed `$profile_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
+
 
 ```bash
 curl --request POST \

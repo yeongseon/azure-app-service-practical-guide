@@ -109,15 +109,16 @@ Many regressions begin right after image/config updates.
 - Azure CLI examples:
 
 ```bash
-az webapp deployment list-publishing-profiles --resource-group "$RG" --name "$APP_NAME"
+az webapp log deployment list --resource-group "$RG" --name "$APP_NAME" --output table
 az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp deployment list-publishing-profiles --resource-group "$RG" --name "$APP_NAME"` | Lists publishing profiles for this web app so you can inspect deployment endpoints and publishing configuration. |
+| `az webapp log deployment list --resource-group "$RG" --name "$APP_NAME" --output table` | Lists deployment history records so you can correlate the incident start with the most recent deployment. |
 | `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
 | `--name "$APP_NAME"` | Targets this web app. |
+| `--output table` | Renders the deployment history as a table. |
 | `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags so you can see what changed near the incident, without printing values that may be secrets. |
 | `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
 | `--name "$APP_NAME"` | Targets this web app. |

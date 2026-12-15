@@ -378,13 +378,15 @@ az webapp vnet-integration add --resource-group $RG --name $APP_NAME --vnet $VNE
 
 ```bash
 az webapp config show --resource-group $RG --name $APP_NAME --query "{netFrameworkVersion:netFrameworkVersion, windowsFxVersion:windowsFxVersion}" --output json
-az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='ASPNETCORE_ENVIRONMENT' || name=='WEBSITE_RUN_FROM_PACKAGE']" --output json
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='ASPNETCORE_ENVIRONMENT'].{name:name,value:value}" --output json
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='WEBSITE_RUN_FROM_PACKAGE'].name" --output json
 ```
 
 | Command/Code | Purpose |
 |--------------|---------|
 | `az webapp config show --resource-group $RG --name $APP_NAME --query "{netFrameworkVersion:netFrameworkVersion, windowsFxVersion:windowsFxVersion}" --output json` | Checks the effective runtime stack configuration on the deployed app. |
-| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='ASPNETCORE_ENVIRONMENT' || name=='WEBSITE_RUN_FROM_PACKAGE']" --output json` | Verifies the key App Settings applied to the app. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='ASPNETCORE_ENVIRONMENT'].{name:name,value:value}" --output json` | Reads the value of the non-secret `ASPNETCORE_ENVIRONMENT` setting. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='WEBSITE_RUN_FROM_PACKAGE'].name" --output json` | Confirms whether `WEBSITE_RUN_FROM_PACKAGE` is present without printing its value, because that value can be a SAS URL. |
 
 ???+ example "Expected output"
     ```json
