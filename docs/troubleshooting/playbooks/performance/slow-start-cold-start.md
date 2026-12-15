@@ -180,7 +180,7 @@ AppServicePlatformLogs
 
 ```bash
 az webapp show --resource-group <resource-group> --name <app-name> --query "siteConfig.alwaysOn"
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
 az webapp deployment list --resource-group <resource-group> --name <app-name>
 az webapp log tail --resource-group <resource-group> --name <app-name>
 ```
@@ -191,9 +191,11 @@ az webapp log tail --resource-group <resource-group> --name <app-name>
 | `--resource-group <resource-group> --name <app-name> --query "siteConfig.alwaysOn"` | Looks up the resource in this resource group. |
 | `--name <app-name> --query "siteConfig.alwaysOn"` | Targets this web app. |
 | `--query "siteConfig.alwaysOn"` | Projects only the nested `siteConfig.alwaysOn` field from the web app resource. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists only these two documented, non-secret startup-control settings with their values; never widen this filter to a connection-string or key-bearing name. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters to an explicit allowlist of non-secret settings and projects only their names and values. |
+| `--output table` | Formats the app-settings result for quick reading in this investigation. |
 | `az webapp deployment list --resource-group <resource-group> --name <app-name>` | Lists recent deployment records so you can correlate changes with the start of the incident. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
@@ -207,7 +209,7 @@ az webapp log tail --resource-group <resource-group> --name <app-name>
 $ az webapp show --resource-group <resource-group> --name <app-name> --query "siteConfig.alwaysOn"
 false
 
-$ az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+$ az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
 [
   {"name": "WEBSITES_CONTAINER_START_TIME_LIMIT", "value": "230"},
   {"name": "WEBSITE_WARMUP_PATH", "value": "/timing"}
@@ -292,7 +294,7 @@ $ az webapp deployment list --resource-group <resource-group> --name <app-name>
     - CLI (startup config and app settings):
     ```bash
     az webapp config show --resource-group <resource-group> --name <app-name>
-    az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
     ```
 
     | Command | Purpose |
@@ -300,9 +302,11 @@ $ az webapp deployment list --resource-group <resource-group> --name <app-name>
     | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
-    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
+    | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+    | `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
 
     - Confirm build/run flow: dependencies should be installed at build/deploy stage, not per restart/startup script.
 
@@ -320,7 +324,7 @@ $ az webapp deployment list --resource-group <resource-group> --name <app-name>
     - CLI (settings inspection):
     ```bash
     az webapp show --resource-group <resource-group> --name <app-name> --query "siteConfig.alwaysOn"
-    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"
+    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
     ```
 
     | Command | Purpose |
@@ -329,10 +333,11 @@ $ az webapp deployment list --resource-group <resource-group> --name <app-name>
     | `--resource-group <resource-group> --name <app-name> --query "siteConfig.alwaysOn"` | Looks up the resource in this resource group. |
     | `--name <app-name> --query "siteConfig.alwaysOn"` | Targets this web app. |
     | `--query "siteConfig.alwaysOn"` | Projects only the nested `siteConfig.alwaysOn` field from the web app resource. |
-    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Lists the warm-up path and container-start timeout app settings so you can compare startup controls with observed cold-start behavior. |
-    | `--resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Looks up the resource in this resource group. |
-    | `--name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Targets this web app. |
-    | `--query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Filters the app-settings list to the warm-up path and container-start timeout entries only. |
+    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists only these two documented, non-secret startup-control settings with their values; never widen this filter to a connection-string or key-bearing name. |
+    | `--resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Looks up the resource in this resource group. |
+    | `--name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Targets this web app. |
+    | `--query "[?name=='WEBSITE_WARMUP_PATH' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters to an explicit allowlist of non-secret settings and projects only their names and values. |
+    | `--output table` | Formats the app-settings result for quick reading in this investigation. |
 
     - KQL (timeout/recycle hints):
     ```kusto

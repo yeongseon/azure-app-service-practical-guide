@@ -175,7 +175,7 @@ Log stream with the `Runtime` radio selected is the live tail for app-emitted lo
 ```bash
 az webapp cors show --resource-group <resource-group> --name <app-name>
 az webapp auth show --resource-group <resource-group> --name <app-name>
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp show --resource-group <resource-group> --name <app-name>
 ```
 
@@ -187,9 +187,11 @@ az webapp show --resource-group <resource-group> --name <app-name>
 | `az webapp auth show --resource-group <resource-group> --name <app-name>` | Shows the App Service authentication and authorization configuration for this web app. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+| `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
 | `az webapp show --resource-group <resource-group> --name <app-name>` | Shows the web app resource so you can inspect the current control-plane configuration and state. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
@@ -343,8 +345,12 @@ az webapp cors show --resource-group <resource-group> --name <app-name> --output
 # Check App Service authentication/authorization config
 az webapp auth show --resource-group <resource-group> --name <app-name> --output json
 
-# Inspect app settings that commonly impact auth flows
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' || name=='WEBSITE_AUTH_DEFAULT_PROVIDER' || contains(name, 'AUTH_')].{name:name,value:value}" --output table
+# Inspect known-safe auth app settings by value (never include secret-bearing names such as
+# WEBSITE_AUTH_CLIENT_SECRET or WEBSITE_AUTH_ENCRYPTION_KEY in a value projection)
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' || name=='WEBSITE_AUTH_DEFAULT_PROVIDER' || name=='WEBSITE_AUTH_ALLOWED_AUDIENCES'].{name:name,value:value}" --output table
+
+# Presence-only check for any other auth-related setting, without printing values
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?contains(name, 'AUTH_')].name" --output table
 ```
 
 | Command | Purpose |
@@ -357,11 +363,16 @@ az webapp config appsettings list --resource-group <resource-group> --name <app-
 | `--resource-group <resource-group> --name <app-name> --output json` | Looks up the resource in this resource group. |
 | `--name <app-name> --output json` | Targets this web app. |
 | `--output json` | Formats the auth configuration as JSON so you can inspect the effective policy in detail. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| contains(name, 'AUTH_')].{name:name,value:value}" --output table` | Lists only auth-related app settings so you can confirm the platform auth provider and allowed audiences in use. |
-| `--resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| contains(name, 'AUTH_')].{name:name,value:value}" --output table` | Looks up the resource in this resource group. |
-| `--name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| contains(name, 'AUTH_')].{name:name,value:value}" --output table` | Targets this web app. |
-| `--query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| contains(name, 'AUTH_')].{name:name,value:value}"` | Filters the app-settings list to auth-related keys and projects only their names and values. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| name=='WEBSITE_AUTH_ALLOWED_AUDIENCES'].{name:name,value:value}" --output table` | Lists only these three documented, non-secret auth settings with their values, so you can confirm the provider and allowed audiences without risking exposure of `WEBSITE_AUTH_CLIENT_SECRET` or `WEBSITE_AUTH_ENCRYPTION_KEY`. |
+| `--resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| name=='WEBSITE_AUTH_ALLOWED_AUDIENCES'].{name:name,value:value}" --output table` | Looks up the resource in this resource group. |
+| `--name <app-name> --query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| name=='WEBSITE_AUTH_ALLOWED_AUDIENCES'].{name:name,value:value}" --output table` | Targets this web app. |
+| `--query "[?name=='WEBSITE_AUTH_ENABLED' \|\| name=='WEBSITE_AUTH_DEFAULT_PROVIDER' \|\| name=='WEBSITE_AUTH_ALLOWED_AUDIENCES'].{name:name,value:value}"` | Filters to an explicit allowlist of non-secret auth settings and projects only their names and values; deliberately narrower than `contains(name, 'AUTH_')` so a secret-bearing name is never matched. |
 | `--output table` | Formats the app-settings result for quick reading in this investigation. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?contains(name, 'AUTH_')].name" --output table` | Lists the names of every auth-related app setting present, with no values, so you can spot an unexpected setting (for example a client secret) without printing it. |
+| `--resource-group <resource-group> --name <app-name> --query "[?contains(name, 'AUTH_')].name" --output table` | Looks up the resource in this resource group. |
+| `--name <app-name> --query "[?contains(name, 'AUTH_')].name" --output table` | Targets this web app. |
+| `--query "[?contains(name, 'AUTH_')].name"` | Projects only the `name` field for any setting containing `AUTH_`, a presence-only check that cannot leak a value. |
+| `--output table` | Formats the name list as a table for quick scanning. |
 
 **Example Output:**
 
@@ -380,6 +391,12 @@ Name                              Value
 WEBSITE_AUTH_ENABLED              True
 WEBSITE_AUTH_DEFAULT_PROVIDER     AzureActiveDirectory
 WEBSITE_AUTH_ALLOWED_AUDIENCES    api://<expected-api-app-id>
+
+Name
+--------------------------------
+WEBSITE_AUTH_ENABLED
+WEBSITE_AUTH_DEFAULT_PROVIDER
+WEBSITE_AUTH_ALLOWED_AUDIENCES
 ```
 
 !!! tip "How to Read This"

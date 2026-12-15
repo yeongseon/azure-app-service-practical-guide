@@ -206,7 +206,7 @@ AppServicePlatformLogs
 ```bash
 az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuPercentage,MemoryPercentage" --interval PT1M --aggregation Average
 az webapp config show --resource-group <resource-group> --name <app-name>
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' || name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table
 az webapp log tail --resource-group <resource-group> --name <app-name>
 ```
 
@@ -220,9 +220,11 @@ az webapp log tail --resource-group <resource-group> --name <app-name>
 | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table` | Lists only these two documented, non-secret worker/port settings with their values; never widen this filter to a connection-string or key-bearing name. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "[?name=='WEBSITES_PORT' \|\| name=='GUNICORN_CMD_ARGS'].{name:name,value:value}"` | Filters to an explicit allowlist of non-secret settings and projects only their names and values. |
+| `--output table` | Formats the app-settings result for quick reading in this investigation. |
 | `az webapp log tail --resource-group <resource-group> --name <app-name>` | Streams live web app logs so you can watch startup, runtime, or dependency errors as they happen. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the web app in this resource group. |
 | `--name <app-name>` | Targets this web app. |
@@ -242,7 +244,7 @@ $ az webapp config show --resource-group <resource-group> --name <app-name>
   "linuxFxVersion": "PYTHON|3.12"
 }
 
-$ az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+$ az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' || name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table
 [
   {"name": "WEBSITES_PORT", "value": "8000"},
   {"name": "GUNICORN_CMD_ARGS", "value": "--workers 2 --threads 1 --timeout 120"}
@@ -337,7 +339,7 @@ $ az webapp config appsettings list --resource-group <resource-group> --name <ap
     - CLI (Linux App Service app settings and startup command):
     ```bash
     az webapp config show --resource-group <resource-group> --name <app-name>
-    az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
     ```
 
     | Command | Purpose |
@@ -345,9 +347,11 @@ $ az webapp config appsettings list --resource-group <resource-group> --name <ap
     | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
-    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
+    | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+    | `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
 
     - Validate current effective Gunicorn startup parameters (`workers`, `threads`, `timeout`) from startup command / container logs.
 
