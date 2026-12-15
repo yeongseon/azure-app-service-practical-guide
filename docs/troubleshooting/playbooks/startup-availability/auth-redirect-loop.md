@@ -159,7 +159,7 @@ Log stream with the `Runtime` radio selected is the live tail to keep open while
 ```bash
 az webapp show --resource-group <resource-group> --name <app-name>
 az webapp auth show --resource-group <resource-group> --name <app-name>
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp deployment slot list --resource-group <resource-group> --name <app-name>
 ```
 
@@ -171,9 +171,11 @@ az webapp deployment slot list --resource-group <resource-group> --name <app-nam
 | `az webapp auth show --resource-group <resource-group> --name <app-name>` | Shows the App Service authentication (Easy Auth) configuration for the app. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, projected to names and slot-setting flags only so no value (including auth secrets) is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects every setting's name and slot-sticky flag only, excluding all values. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp deployment slot list --resource-group <resource-group> --name <app-name>` | Lists deployment slots so you can compare slot names, state, and hostnames. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
