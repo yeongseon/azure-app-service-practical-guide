@@ -96,7 +96,7 @@ az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --qu
 | `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_PORT'].value" --output tsv` | Lists only the `WEBSITES_PORT` app setting's value so you can compare it against the actual listener, without printing unrelated settings. |
 | `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
 | `--name "$APP_NAME"` | Targets this web app. |
-| `--query "[?name=='WEBSITES_PORT'].value" --output tsv` | Filters the app-settings list to the `WEBSITES_PORT` value only. This setting is documented as a port number/timeout duration rather than a credential; do not reuse this projection for arbitrary or secret-bearing setting names (connection strings, `*_KEY`, `*_SECRET`, `*_TOKEN`, `AzureWebJobsStorage`, `WEBSITE_RUN_FROM_PACKAGE`, `APPLICATIONINSIGHTS_CONNECTION_STRING`) -- for those, project `.name` only to confirm presence. |
+| `--query "[?name=='WEBSITES_PORT'].value" --output tsv` | Filters the app-settings list to the `WEBSITES_PORT` value only. This setting is documented as the custom container's HTTP port rather than a credential; do not reuse this projection for arbitrary or secret-bearing setting names (connection strings, `*_KEY`, `*_SECRET`, `*_TOKEN`, `AzureWebJobsStorage`, `WEBSITE_RUN_FROM_PACKAGE`, `APPLICATIONINSIGHTS_CONNECTION_STRING`) -- for those, project `.name` only to confirm presence. |
 
 !!! note "Full app settings list"
     To review the complete app settings inventory for other reasons, use a shareable, names-only projection instead of a raw dump: `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table`.
@@ -125,7 +125,7 @@ az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --qu
 | `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].value" --output tsv` | Lists only the `WEBSITES_CONTAINER_START_TIME_LIMIT` value so you can compare startup tolerance with observed startup time, without printing unrelated settings. |
 | `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
 | `--name "$APP_NAME"` | Targets this web app. |
-| `--query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].value" --output tsv` | Filters the app-settings list to the `WEBSITES_CONTAINER_START_TIME_LIMIT` value only. This setting is documented as a port number/timeout duration rather than a credential; do not reuse this projection for arbitrary or secret-bearing setting names. |
+| `--query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].value" --output tsv` | Filters the app-settings list to the `WEBSITES_CONTAINER_START_TIME_LIMIT` value only. This setting is documented as a startup timeout duration rather than a credential; do not reuse this projection for arbitrary or secret-bearing setting names. |
 
 - Good signal: timeout value fits startup profile.
 - Bad signal: container initialization consistently exceeds limit.

@@ -115,20 +115,24 @@ az webapp config set --resource-group $RG --name $APP_NAME --always-on true --ht
     A **local-only, value-bearing** snapshot (for example before a rollback, or to diff full settings across slots) is sometimes genuinely required. If so, run it on your own machine only -- never in shared terminal output or a support ticket. Redirecting into a pre-existing file preserves that file's own permissions until a later `chmod`, so the snapshot can be briefly readable by other users; create a fresh, already-restricted file with `mktemp` before writing to it:
 
     ```bash
-    umask 077
-    snapshot_file=$(mktemp /tmp/appsettings-snapshot.XXXXXX.json)
-    az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"
+    (
+      umask 077
+      snapshot_file=$(mktemp /tmp/appsettings-snapshot.XXXXXX.json)
+      az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"
+      echo "$snapshot_file"
+    )
     ```
 
     | Command | Description |
     |---|---|
+    | `( ... )` | Runs the enclosed commands in a subshell so `umask 077` affects only this snapshot and does not change the umask for the rest of your shell session. |
     | `umask 077` | Restricts the default permissions for files this shell creates, so the file `mktemp` creates next is owner-only from the moment it exists. |
     | `snapshot_file=$(mktemp /tmp/appsettings-snapshot.XXXXXX.json)` | Creates a new, uniquely named, owner-only-permission file and captures its path, instead of redirecting into a possibly pre-existing file with looser permissions. |
     | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"` | Writes the full app settings payload, including values, to the freshly created local file outside the repository for a genuinely required local-only snapshot (for example before a rollback). |
     | `--resource-group $RG --name $APP_NAME` | Looks up the resource in this resource group. |
     | `--name $APP_NAME` | Targets this web app. |
 
-    Set `umask 077` before `mktemp`, never paste the raw output into chat, tickets, or support evidence, and delete `"$snapshot_file"` after use.
+    Note the printed `$snapshot_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
 
 ## Deployment
 
