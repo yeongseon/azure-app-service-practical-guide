@@ -156,7 +156,7 @@ Scope `Metrics` to the app rather than the plan and chart `Http5xx` with `Sum` a
 ```
 
 !!! tip "How to Read This"
-    `499` responses near ~4.9 seconds on `/slow` indicate clients gave up waiting before the app completed work. Combined with sync workers and only three worker processes, this is strong evidence of H1 (worker concurrency exhaustion) under burst traffic.
+    `499` responses near ~4.9 seconds on `/slow` indicate clients gave up waiting before the app completed work. Combined with the `sync` worker class shown above, this is evidence consistent with H1 (worker concurrency exhaustion) under burst traffic; use the complete startup logs or `appCommandLine` to confirm the configured worker count before calculating concurrency.
 
 ### KQL Queries with Example Output
 
@@ -214,7 +214,7 @@ AppServiceConsoleLogs
 | order by TimeGenerated asc
 ```
 
-**Example Output:**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 | TimeGenerated | Level | ResultDescription |
 |---|---|---|
@@ -225,7 +225,7 @@ AppServiceConsoleLogs
 | 2026-04-04 11:14:18 | Error | [2026-04-04 11:14:18 +0000] [1893] [INFO] Booting worker with pid: 1893 |
 
 !!! tip "How to Read This"
-    Only three sync workers means at most three requests can execute concurrently per instance without queue delay. Bursty `/slow` traffic will quickly saturate this model and surface timeout-driven failures.
+    The excerpt identifies the `sync` worker class and shows two worker boot lines. Use the complete startup logs or `appCommandLine` to establish the configured worker count before calculating concurrency; do not infer three workers from this excerpt.
 
 ### CLI Investigation Commands
 
