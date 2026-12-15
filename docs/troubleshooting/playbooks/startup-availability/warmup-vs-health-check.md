@@ -337,16 +337,18 @@ AppServicePlatformLogs
 
 **CLI (long flags)**
 ```bash
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
 az webapp log tail --resource-group <resource-group> --name <app-name>
 az webapp config appsettings set --resource-group <resource-group> --name <app-name> --settings WEBSITES_CONTAINER_START_TIME_LIMIT=600
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, filtered to the single non-sensitive `WEBSITES_CONTAINER_START_TIME_LIMIT` setting so no other value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
+| `--query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters the returned list to the single named, non-sensitive setting and projects only its name and value. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp log tail --resource-group <resource-group> --name <app-name>` | Streams live app and platform log output from the target web app while you reproduce the issue. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
@@ -451,16 +453,18 @@ AppServiceConsoleLogs
 
 **CLI (long flags)**
 ```bash
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' || name=='PORT'].{name:name,value:value}" --output table
 az webapp config appsettings set --resource-group <resource-group> --name <app-name> --settings WEBSITES_PORT=8000 PORT=8000
 az webapp restart --resource-group <resource-group> --name <app-name>
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='PORT'].{name:name,value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, filtered to the two non-sensitive port settings so no other value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
+| `--query "[?name=='WEBSITES_PORT' \|\| name=='PORT'].{name:name,value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp config appsettings set --resource-group <resource-group> --name <app-name> --settings WEBSITES_PORT=8000 PORT=8000` | Updates app settings so you can change the startup, warm-up, or health configuration under test. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |

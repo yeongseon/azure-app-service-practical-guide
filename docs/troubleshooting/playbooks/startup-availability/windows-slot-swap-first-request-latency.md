@@ -152,7 +152,7 @@ The instance marker must not expose the raw instance identifier to unauthenticat
 
 ```bash
 az monitor activity-log list --resource-group <resource-group> --start-time <incident-start-utc> --end-time <incident-end-utc> --query "[?contains(operationName.value, 'Microsoft.Web/sites/slots/slotsswap/action')]" --output json
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <slot-name> --output json
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <slot-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp config show --resource-group <resource-group> --name <app-name> --slot <slot-name> --output json
 ```
 
@@ -165,11 +165,13 @@ az webapp config show --resource-group <resource-group> --name <app-name> --slot
 | `--query "[?contains(operationName.value, 'Microsoft.Web/sites/slots/slotsswap/action')]"` | Filters the Activity Log response to slot-swap operations. |
 | `--output json` | Preserves structured fields for the incident record. |
 | `az webapp config appsettings list` | Captures effective app-setting entries for comparison. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and its slot-sticky flag, excluding every value so a comparison capture never includes secrets. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp config show` | Captures the slot's site configuration. |
 | `--name <app-name>` | Selects the parent web app. |
 | `--slot <slot-name>` | Selects the slot being compared. |
 
-Store exports in an access-controlled incident location. App-setting output can contain secrets; produce a redacted name/slot-setting/hash comparison before sharing.
+Store exports in an access-controlled incident location. The app-setting comparison above is already restricted to names and slot-setting flags, so it is safe to attach to the incident record as-is; if a specific setting's actual value must be compared, filter on that one known-safe name (`--query "[?name=='<setting-name>'].value"`) rather than capturing the full list.
 
 ### Request comparison
 
