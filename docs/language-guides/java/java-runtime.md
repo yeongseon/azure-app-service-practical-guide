@@ -238,13 +238,15 @@ Leave remaining memory for non-heap allocations and platform overhead.
 ## Validate effective runtime at deployment time
 
 ```bash
-az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='JAVA_OPTS'].{name:name,slotSetting:slotSetting}" --output table
 az webapp log tail --resource-group $RG --name $APP_NAME
 ```
 
 | Command/Code | Purpose |
 |--------------|---------|
-| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table` | Reviews the applied App Service settings, including `JAVA_OPTS`. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table` | Reviews which App Service settings are configured, without exposing values. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='JAVA_OPTS'].{name:name,slotSetting:slotSetting}" --output table` | Confirms `JAVA_OPTS` is present and its slot-stickiness, without printing its value; `JAVA_OPTS` can carry arbitrary JVM/system-property arguments (including credentials such as `-Dsomething.password=...`), so treat its value as potentially secret-bearing and read it only through a local-only, explicitly scoped command, never shared output. |
 | `az webapp log tail --resource-group $RG --name $APP_NAME` | Streams startup logs so you can confirm Java version, profile, and port binding. |
 
 Look for startup logs confirming Java version, active profiles, and listening port.
