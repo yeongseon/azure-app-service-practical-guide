@@ -97,6 +97,9 @@ az webapp config appsettings list \
 |--------------|---------|
 | `az webapp config appsettings list ... --output table` | Lists the current App Service application settings in table form |
 
+!!! warning "Value column can expose secrets"
+    This command's `Value` column (shown in the captured output below) includes every setting value, including connection strings, keys, or tokens if present. The command above is kept as-shown because it matches the dated capture that follows; for everyday shareable diagnostics or support evidence, add `--query "[].{name:name, slotSetting:slotSetting}"` to list only names and slot-stickiness.
+
 **Example output:**
 <!-- Verified: real az CLI output from koreacentral, 2026-05-01 -->
 ```

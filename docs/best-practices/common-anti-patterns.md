@@ -276,15 +276,17 @@ Before production release, validate:
 - [ ] Runbooks match current architecture.
 
 ```bash
-# Example: verify key settings surface for review
+# Example: verify key settings surface for review (names and slot-stickiness only; never dump values in shared evidence)
 az webapp config appsettings list \
     --resource-group $RG \
-    --name $APP_NAME
+    --name $APP_NAME \
+    --query "[].{name:name, slotSetting:slotSetting}" \
+    --output table
 ```
 
 | Command | Purpose | Key flags |
 |---|---|---|
-| `az webapp config appsettings list` | Dump all app settings so the anti-pattern review checklist can be applied against actual configuration state | `--resource-group` scopes the query; `--name` targets the specific web app |
+| `az webapp config appsettings list` | List app settings so the anti-pattern review checklist can be applied against actual configuration state | `--resource-group` scopes the query; `--name` targets the specific web app; `--query` projects only `name` and `slotSetting`, excluding setting values so connection strings, keys, and tokens never appear in review evidence; `--output table` renders the projection as a table |
 
 ## See Also
 
