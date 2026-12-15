@@ -138,8 +138,10 @@ az webapp config appsettings set \
 ## Troubleshooting
 
 - `ManagedIdentityCredential authentication unavailable`:
-    - Identity may be disabled or app not restarted after enablement.- `403 Forbidden` from Azure SDK:
-    - Role assignment missing or not propagated yet.- Works locally but fails in Azure:
+    - Identity may be disabled or app not restarted after enablement.
+- `403 Forbidden` from Azure SDK:
+    - Role assignment missing or not propagated yet.
+- Works locally but fails in Azure:
     - Validate `DefaultAzureCredential` chain differences and required environment settings.
 ## Advanced Topics
 

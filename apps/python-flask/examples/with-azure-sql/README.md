@@ -192,4 +192,4 @@ print(pyodbc.drivers())
 
 - [pyodbc Documentation](https://github.com/mkleehammer/pyodbc)
 - [Azure SQL with Managed Identity](https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-azure-ad-user-assigned-managed-identity)
-- [Managed Identity Recipe](../../docs/recipes/managed-identity.md)
+- [Managed Identity Recipe](../../../../docs/language-guides/python/recipes/managed-identity.md)
