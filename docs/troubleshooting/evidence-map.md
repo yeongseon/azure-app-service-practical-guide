@@ -460,7 +460,7 @@ az monitor activity-log list --resource-group <resource-group> --offset 24h
 | `--resource-group <resource-group> --offset 24h` | Scopes the activity-log search to this resource group. |
 | `--offset 24h` | Limits the activity-log query to this recent time window. |
 
-If confirming a config-change hypothesis requires seeing an actual secret-bearing value (connection string, key, token), run that value-bearing read locally only, write the output to a path outside the repository with `umask 077`, never paste it into tickets, chat, or support evidence, and delete it after use.
+If confirming a config-change hypothesis requires seeing an actual secret-bearing value, follow the restricted snapshot procedure in [Azure CLI App Service Cheatsheet](../reference/cli-cheatsheet.md#configuration): run the read locally, use `umask 077` and `mktemp` to create a new owner-only file before redirecting output, never paste the contents into tickets, chat, or support evidence, and delete the file after use.
 
 ### KQL
 

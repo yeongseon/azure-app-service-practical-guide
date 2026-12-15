@@ -131,6 +131,7 @@ az webapp config set --resource-group $RG --name $APP_NAME --always-on true --ht
     | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"` | Writes the full app settings payload, including values, to the freshly created local file outside the repository for a genuinely required local-only snapshot (for example before a rollback). |
     | `--resource-group $RG --name $APP_NAME` | Looks up the resource in this resource group. |
     | `--name $APP_NAME` | Targets this web app. |
+    | `--output json` | Writes the complete value-bearing app-settings response as JSON to the restricted local snapshot file; do not share this output. |
 
     Note the printed `$snapshot_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
 
