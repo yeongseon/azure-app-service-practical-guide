@@ -218,19 +218,22 @@ az monitor metrics list --resource <app-resource-id> --metric "MemoryWorkingSet"
 
 ```bash
 # Compare app settings between slots
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot staging
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot staging --query "[].{name:name, slotSetting:slotSetting}" --output table
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot staging` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot staging --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists staging-slot setting names and slot-sticky flags so you can compare against production, without printing values that may be secrets. |
 | `--resource-group <resource-group> --name <app-name> --slot staging` | Looks up the resource in this resource group. |
 | `--name <app-name> --slot staging` | Targets this web app. |
 | `--slot staging` | Scopes the read or update to this deployment slot instead of the production slot. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `--query "[].{name:name, slotSetting:slotSetting}" --output table` | Projects only the name and slot-sticky flag of each setting; app setting values can be connection strings, keys, or tokens and are intentionally excluded from this shareable diagnostic. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists production-slot setting names and slot-sticky flags for the same comparison. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+
+If a specific non-secret setting's value needs comparing across slots, filter on its name, e.g. `--query "[?name=='FUNCTIONS_WORKER_RUNTIME'].value" --output tsv`, run once per slot. If the drift might involve a connection string or other secret-bearing name, do not print the value for comparison; run the value-bearing read locally only (see [Evidence Map's handling guidance](evidence-map.md#13-was-there-a-config-change)) and compare offline.
 
 ---
 
