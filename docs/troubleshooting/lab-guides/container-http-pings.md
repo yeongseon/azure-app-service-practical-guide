@@ -395,16 +395,22 @@ az webapp config show \
 az webapp config appsettings list \
     --resource-group "$RG" \
     --name "$APP_NAME" \
-    --output json
+    --query "[].{name:name, slotSetting:slotSetting}" \
+    --output table
 ```
 
 | Command/Flag | Purpose |
 |---|---|
 | `az webapp config show` | Retrieve the full site configuration including `linuxFxVersion` and startup command |
-| `az webapp config appsettings list` | List all application settings including `WEBSITES_PORT` to verify the port-mismatch setup |
+| `az webapp config appsettings list` | List application setting names (and slot-stickiness) to verify the `WEBSITES_PORT` setting is present, without exposing other setting values |
 | `--resource-group` | Resource group containing the Web App |
 | `--name` | Web App name |
-| `--output json` | Full JSON output for artifact capture |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only setting names and slot-stickiness, excluding values so secrets never appear in shared diagnostics |
+| `--output table` | Renders the projection as a table |
+| `--output json` | Full JSON output for artifact capture (used for `az webapp config show`, which does not return app setting values) |
+
+!!! note "Checking the actual `WEBSITES_PORT` value"
+    `WEBSITES_PORT` is a non-sensitive port number, so it is safe to read its value directly if needed: `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_PORT'].value" --output tsv`. Do not apply this filtered-value pattern to connection strings or other secret-bearing setting names.
 
 ### 3.6 Verify application responses
 
@@ -824,6 +830,9 @@ Trigger files used:
 - `trigger/kql-platform-20260404T060104Z.json` (empty)
 
 ### 4.18 Command catalog from this lab
+
+!!! note "`appsettings list --output json` in this catalog is a historical, unprojected record"
+    The `az webapp config appsettings list --output json` line below reproduces the exact command that generated the dated `baseline/app-settings.json` artifact (4.3), which happened to contain only `WEBSITES_PORT`. It is left unprojected because it is part of this experiment's recorded command history, not rewritten as a general-purpose example. For a new run where you only need to confirm which settings exist, use `--query "[].{name:name, slotSetting:slotSetting}" --output table` instead (see 3.5) to avoid capturing setting values in a fresh artifact.
 
 ```bash
 az group create --name "$RG" --location "$LOCATION"

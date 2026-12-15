@@ -238,13 +238,15 @@ Leave remaining memory for non-heap allocations and platform overhead.
 ## Validate effective runtime at deployment time
 
 ```bash
-az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='JAVA_OPTS'].value" --output tsv
 az webapp log tail --resource-group $RG --name $APP_NAME
 ```
 
 | Command/Code | Purpose |
 |--------------|---------|
-| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table` | Reviews the applied App Service settings, including `JAVA_OPTS`. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table` | Reviews which App Service settings are configured, without exposing values. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='JAVA_OPTS'].value" --output tsv` | Reads the value of the non-sensitive `JAVA_OPTS` setting only; do not use this filtered-value pattern for connection strings or other secret-bearing names. |
 | `az webapp log tail --resource-group $RG --name $APP_NAME` | Streams startup logs so you can confirm Java version, profile, and port binding. |
 
 Look for startup logs confirming Java version, active profiles, and listening port.
