@@ -102,8 +102,10 @@ def admin_only():
 ## Troubleshooting
 
 - User is always unauthenticated:
-    - Verify authentication is enabled and route is not anonymous.- Missing `X-MS-*` headers locally:
-    - Easy Auth headers are injected only on App Service; mock during local tests.- 403 on role-based checks:
+    - Verify authentication is enabled and route is not anonymous.
+- Missing `X-MS-*` headers locally:
+    - Easy Auth headers are injected only on App Service; mock during local tests.
+- 403 on role-based checks:
     - Confirm app role assignment and token claims contain expected role values.
 ## Advanced Topics
 

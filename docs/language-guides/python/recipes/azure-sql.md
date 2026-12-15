@@ -120,8 +120,11 @@ gunicorn --bind 0.0.0.0:${PORT:-8000} app:app --workers 2 --timeout 120
 ## Troubleshooting
 
 - `Login failed for user '<token-identified principal>'`:
-    - Ensure `CREATE USER ... FROM EXTERNAL PROVIDER` ran in the correct database.    - Confirm role membership (`db_datareader`, `db_datawriter`, or custom role).- `ODBC Driver 18 not found`:
-    - Use a custom container and install `msodbcsql18`, or verify platform image support.- Connection timeout:
+    - Ensure `CREATE USER ... FROM EXTERNAL PROVIDER` ran in the correct database.
+    - Confirm role membership (`db_datareader`, `db_datawriter`, or custom role).
+- `ODBC Driver 18 not found`:
+    - Use a custom container and install `msodbcsql18`, or verify platform image support.
+- Connection timeout:
     - Validate SQL firewall rules, VNet integration, DNS, and private endpoint routing.
 ## Advanced Topics
 
