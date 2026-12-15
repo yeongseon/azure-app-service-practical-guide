@@ -109,7 +109,7 @@ az webapp config appsettings list \
 | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only setting names and slot-stickiness, excluding values so secrets (connection strings, keys) never appear in shared terminal output. |
 | `--output table` | Displays the settings in a readable table format. |
 
-You should see names like `SPRING_PROFILES_ACTIVE`, `JAVA_OPTS`, and `APPLICATIONINSIGHTS_CONNECTION_STRING` present; do not print their values in shared terminal output or support evidence, since `APPLICATIONINSIGHTS_CONNECTION_STRING` is a secret-bearing setting.
+You should see names like `SPRING_PROFILES_ACTIVE`, `JAVA_OPTS`, and `APPLICATIONINSIGHTS_CONNECTION_STRING` present. Avoid including app-setting values in shared output: `JAVA_OPTS` can carry arbitrary JVM arguments and system properties (including credentials), and while `APPLICATIONINSIGHTS_CONNECTION_STRING`'s instrumentation key is not itself a security token or key, the connection string still identifies the Application Insights resource and should not be pasted into shared terminal output or support evidence.
 
 ### Update runtime settings with long flags
 

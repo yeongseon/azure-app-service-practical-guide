@@ -25,7 +25,7 @@ Every quality gate in this repository, its most recently recorded result, and th
 
 ## Summary
 
-*Snapshot of `4cb4ebf plus uncommitted working-tree changes`, generated 2026-12-15.*
+*Snapshot of `d7e11ce plus uncommitted working-tree changes`, generated 2026-12-15.*
 
 | Metric | Count |
 |---|---:|
@@ -57,10 +57,10 @@ These are locally executed results, not GitHub Actions statuses. **Skipped** mea
 | Capture asset geometry | Blocking | ✅ Pass | Capture assets conform to the capture profile. | < 10s |
 | Mermaid format | Blocking | ✅ Pass | Files checked: 260 · Files with errors: 0 | < 10s |
 | Mermaid syntax | Blocking | ✅ Pass | Diagrams checked: 404 · Errors found: 0 | < 10s |
-| Diagram inventory tests | Blocking | ✅ Pass | Ran 117 tests in 9.732s · OK (skipped=1) | < 10s |
+| Diagram inventory tests | Blocking | ✅ Pass | Ran 117 tests in 10.173s · OK (skipped=1) | 10-120s |
 | Diagram inventory consistency | Blocking | ✅ Pass | diagram inventory: check passed | < 10s |
 | Diagram inventory tree drift | Blocking | ✅ Pass | "added": [], · "assets": [], · "changed": [], · "moved": [], · "provenance": [], · "reclassified": [], · "relocated": [], · "removed": [], · "visuals": [] | < 10s |
-| Diagram manifest coverage tests | Blocking | ✅ Pass | Ran 28 tests in 2.202s · OK | < 10s |
+| Diagram manifest coverage tests | Blocking | ✅ Pass | Ran 28 tests in 2.229s · OK | < 10s |
 | Diagram manifest coverage | Blocking | ✅ Pass | diagram manifest coverage: check passed (405 occurrences, 0 with a started migration) | < 10s |
 | Content sources | Blocking | ✅ Pass | Files with mermaid: 245 · Validation errors: 0 | < 10s |
 | Content sources schema | Blocking | ✅ Pass | Files with content_sources schema drift: 0 · Parse errors: 0 | < 10s |
@@ -78,7 +78,7 @@ These are locally executed results, not GitHub Actions statuses. **Skipped** mea
 | Visual content coverage | Advisory | ✅ Pass | full repo: 86/86 in-scope pages carry a visual aid (100.0%). Advisory gate — exit 0 regardless (see issue #388). | < 10s |
 | Windows troubleshooting navigation | Blocking | ✅ Pass | Windows troubleshooting navigation: 2 entry points link all 5 required playbooks. | < 10s |
 | Frontmatter schema | Blocking | ✅ Pass | Checked 260 files · Found 0 errors, 28 warnings: | < 10s |
-| MkDocs strict build | Blocking | ✅ Pass | [90m To disable this warning, set NO_MKDOCS_2_WARNING=1.[0m | 10-120s |
+| MkDocs strict build | Blocking | ✅ Pass | Site built with no strict-mode warnings. | 10-120s |
 | Repository audit coverage | Blocking | ✅ Pass | OK | < 10s |
 | App and Infra impact classifier tests | Blocking | ✅ Pass | OK | < 10s |
 | Workflow YAML duplicate keys | Blocking | ✅ Pass | OK | < 10s |
