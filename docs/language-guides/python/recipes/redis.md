@@ -115,8 +115,10 @@ def cache_health():
 ## Troubleshooting
 
 - `Timeout connecting to server`:
-    - Verify firewall/network path, VNet integration, and TLS port (`6380`).- `NOAUTH Authentication required`:
-    - Check key rotation and App Service setting value source.- Cache misses too high:
+    - Verify firewall/network path, VNet integration, and TLS port (`6380`).
+- `NOAUTH Authentication required`:
+    - Check key rotation and App Service setting value source.
+- Cache misses too high:
     - Review TTL, key design, and serialization consistency.
 ## Advanced Topics
 

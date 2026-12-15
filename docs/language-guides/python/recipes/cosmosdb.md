@@ -114,8 +114,10 @@ def ensure_container():
 ## Troubleshooting
 
 - `403 Forbidden` on data operations:
-    - Verify Cosmos DB **data-plane** role assignment (control-plane RBAC is not enough).- `401 Unauthorized`:
-    - Confirm managed identity is enabled and token audience is correct for Cosmos SDK.- High latency/timeouts:
+    - Verify Cosmos DB **data-plane** role assignment (control-plane RBAC is not enough).
+- `401 Unauthorized`:
+    - Confirm managed identity is enabled and token audience is correct for Cosmos SDK.
+- High latency/timeouts:
     - Place App Service and Cosmos DB in the same region and review indexing/pagination.
 ## Advanced Topics
 
