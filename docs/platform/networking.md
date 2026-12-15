@@ -69,7 +69,7 @@ content_validation:
     - claim: "VNet integration controls outbound connectivity. It does not make your app privately reachable from clients."
       source: "https://learn.microsoft.com/en-us/azure/app-service/overview-vnet-integration"
       verified: true
-    - claim: "possibleOutboundIpAddresses lists all IPs the app may ever use and must be used for firewall allowlists."
+    - claim: "On tiers other than Premium V4, possibleOutboundIpAddresses lists all IPs the app may ever use and must be used for firewall allowlists; Premium V4 does not provide a stable set of outbound IPs and ARM/CLI return empty strings for both outboundIpAddresses and possibleOutboundIpAddresses on that tier."
       source: "https://learn.microsoft.com/en-us/azure/app-service/overview-inbound-outbound-ips"
       verified: true
     - claim: "Outbound IPs change when scaling the App Service Plan, migrating to a different scale unit, or enabling VNet Integration."
@@ -377,7 +377,10 @@ App Service assigns a set of outbound IPs shared within the scale unit. Two fiel
 | Field | Description | When to use |
 |---|---|---|
 | `outboundIpAddresses` | Currently active outbound IPs | Current state only — not safe for allowlists |
-| `possibleOutboundIpAddresses` | All IPs the app could ever use on this plan | **Always use this for firewall allowlists** |
+| `possibleOutboundIpAddresses` | All IPs the app could ever use on this plan (Basic through PremiumV3) | **Use this for firewall allowlists on those tiers** |
+
+!!! warning "Premium V4 has no stable outbound IP set"
+    The **Premium V4** tier does not provide a stable set of outbound IP addresses: this is intentional platform behavior, not a defect. The portal shows **Dynamic** for outbound addresses, and ARM/CLI calls return **empty strings** for both `outboundIpAddresses` and `possibleOutboundIpAddresses`. An allowlist built from an empty `possibleOutboundIpAddresses` response is not a stable set, it is an empty one, and will break outbound dependencies. If a Premium V4 app needs a predictable outbound IP, attach a [NAT Gateway](https://learn.microsoft.com/en-us/azure/app-service/networking/nat-gateway-integration) to the integration subnet instead of allowlisting this property. See [Outbound IPs in Platform limits](../reference/platform-limits.md#networking-and-connections) for the tier-by-tier summary.
 
 Query both fields:
 
@@ -394,7 +397,7 @@ Example output (PII masked):
 | Output field | Meaning | Operational use |
 |---|---|---|
 | `active` | Currently in-use outbound IPs on this plan | Diagnostic snapshot only — do **not** allowlist |
-| `possible` | Full candidate set the plan could rotate through | Union of active+possible is the correct allowlist |
+| `possible` | Full candidate set the plan could rotate through (empty string on Premium V4) | Union of active+possible is the correct allowlist on tiers below Premium V4 |
 
 <!-- Verified: real az CLI output from koreacentral, 2026-05-01; IP values redacted 2026-07-04 -->
 ```json
@@ -410,7 +413,7 @@ Example output (PII masked):
     - Enabling or disabling VNet Integration
     - Platform-side infrastructure updates
 
-    Always allowlist all addresses from `possibleOutboundIpAddresses`, not just the currently active set.
+    Always allowlist all addresses from `possibleOutboundIpAddresses`, not just the currently active set — except on **Premium V4**, where this property is an empty string by design and a stable outbound address requires a NAT Gateway (see the warning above).
 
 #### Outbound VNet routing properties
 
@@ -451,16 +454,17 @@ An absent property is **UNKNOWN**, not `false`: an older API version, or a prope
 
 #### Outbound IP behavior with VNet Integration
 
-When routing of all outbound internet traffic is enabled (application routing: `outboundVnetRouting.applicationTraffic` or the legacy `WEBSITE_VNET_ROUTE_ALL=1` that Learn still supports, or `outboundVnetRouting.allTraffic`, which also routes configuration traffic; "Route All"), outbound traffic is **routed** into the delegated integration subnet, where it becomes subject to the subnet's NSGs and route tables. Routing alone does **not** change your app's source IP for public internet egress (a private destination can see an integration-subnet address). Per Microsoft Learn, when outbound internet traffic routing is enabled, the source address of outbound traffic is still one of the IPs listed in the app's properties (`possibleOutboundIpAddresses`) — unless a service that performs SNAT sits in the path:
+When routing of all outbound internet traffic is enabled (application routing: `outboundVnetRouting.applicationTraffic` or the legacy `WEBSITE_VNET_ROUTE_ALL=1` that Learn still supports, or `outboundVnetRouting.allTraffic`, which also routes configuration traffic; "Route All"), outbound traffic is **routed** into the delegated integration subnet, where it becomes subject to the subnet's NSGs and route tables. Routing alone does **not** change your app's source IP for public internet egress (a private destination can see an integration-subnet address). Per Microsoft Learn, when outbound internet traffic routing is enabled, the source address of outbound traffic is still one of the IPs listed in the app's properties (`possibleOutboundIpAddresses`) — unless a service that performs SNAT sits in the path. This stable-set behavior applies to **Basic through PremiumV3**; on **Premium V4**, `possibleOutboundIpAddresses` is empty and there is no listed set to fall back to, so a NAT Gateway or firewall/NVA path is the only way to get a deterministic source IP:
 
 | Egress configuration | Effective source IP seen by the destination |
 |---|---|
-| VNet Integration + Route All, no NAT Gateway or firewall | Still one of the app's platform outbound IPs (`possibleOutboundIpAddresses`) |
+| VNet Integration + Route All, no NAT Gateway or firewall (Basic–PremiumV3) | Still one of the app's platform outbound IPs (`possibleOutboundIpAddresses`) |
+| VNet Integration + Route All, no NAT Gateway or firewall (Premium V4) | Dynamic and not enumerable; `possibleOutboundIpAddresses` returns empty, so there is no stable set to allowlist |
 | VNet Integration + NAT Gateway on the integration subnet | The NAT Gateway's public IP |
 | VNet Integration + route table (UDR) forcing traffic through a firewall/NVA | The firewall/NVA outbound IP |
 
 !!! warning "Route All does not, by itself, give you a dedicated egress IP"
-    A common misconception is that enabling Route All makes traffic exit from a single "subnet NAT IP". It does not. The subnet has no NAT IP unless you explicitly attach a [NAT Gateway](https://learn.microsoft.com/en-us/azure/app-service/networking/nat-gateway-integration). Without a NAT Gateway or firewall, the destination still sees one of the app's `possibleOutboundIpAddresses`.
+    A common misconception is that enabling Route All makes traffic exit from a single "subnet NAT IP". It does not. The subnet has no NAT IP unless you explicitly attach a [NAT Gateway](https://learn.microsoft.com/en-us/azure/app-service/networking/nat-gateway-integration). On Basic through PremiumV3, without a NAT Gateway or firewall, the destination still sees one of the app's `possibleOutboundIpAddresses`. On **Premium V4** there is no listed set to fall back to — a NAT Gateway (or a firewall/NVA on a UDR path) is required for any deterministic egress IP.
 
 ##### Portal view: NAT Gateway configuration
 
@@ -495,7 +499,7 @@ Example output:
 ]
 ```
 
-Because Route All by itself does not change the source IP, downstream firewalls that already allowlist the app's `possibleOutboundIpAddresses` keep working after you enable integration. You only need to change an allowlist when you add a **NAT Gateway** or route through a **firewall** — in that case, allowlist that service's outbound IP instead.
+Because Route All by itself does not change the source IP, downstream firewalls on Basic–PremiumV3 that already allowlist the app's `possibleOutboundIpAddresses` keep working after you enable integration. You only need to change an allowlist when you add a **NAT Gateway** or route through a **firewall** — in that case, allowlist that service's outbound IP instead. On **Premium V4**, there is no `possibleOutboundIpAddresses` set to allowlist in the first place, so a NAT Gateway or firewall path is required before any downstream allowlist can be built.
 
 !!! tip "Reaching a firewalled Azure Storage account"
     Route All plus a Storage firewall is a frequent failure mode: per Microsoft Learn, connectivity to global Azure Storage can fail for VNet-integrated apps when Route All is enabled and the app does **not** use service endpoints, private endpoints, or UDRs — traffic falls back to the default internet route, which the Storage firewall then blocks. Prefer a **private endpoint** (or a service endpoint on the integration subnet) over IP allowlisting. See [App Service to Azure Storage connectivity](storage-connectivity.md) for the full decision model.

@@ -16,10 +16,10 @@ content_validation:
     - claim: "VNet Integration provides outbound private connectivity. Private Endpoint provides inbound private access. They solve different directions of traffic flow."
       source: "https://learn.microsoft.com/en-us/azure/app-service/overview-vnet-integration"
       verified: true
-    - claim: "possibleOutboundIpAddresses must be used for firewall allowlists as the active outbound IP set can change."
+    - claim: "On tiers below Premium V4, possibleOutboundIpAddresses must be used for firewall allowlists as the active outbound IP set can change; Premium V4 returns empty strings for both outboundIpAddresses and possibleOutboundIpAddresses and requires a solution such as Azure NAT Gateway for a predictable outbound IP."
       source: "https://learn.microsoft.com/en-us/azure/app-service/overview-inbound-outbound-ips"
       verified: true
-    - claim: "Enabling VNet Integration with route-all routes all outbound traffic through the VNet. The source IP remains one of the app's standard outbound IPs unless the integration subnet uses a NAT Gateway or routes traffic through a firewall or NVA."
+    - claim: "Enabling VNet Integration with route-all routes all outbound traffic through the VNet. On tiers below Premium V4, the source IP remains one of the app's standard outbound IPs unless the integration subnet uses a NAT Gateway or routes traffic through a firewall or NVA."
       source: "https://learn.microsoft.com/en-us/azure/app-service/overview-vnet-integration"
       verified: true
     - claim: "When publicNetworkAccess is unset (null), default-endpoint access is enabled unless a private endpoint exists, which disables it; an explicit Enabled value keeps default-endpoint access on."
@@ -407,7 +407,10 @@ Two CLI fields exist for outbound IPs — use the right one:
 | Field | What it represents | When to use |
 |---|---|---|
 | `outboundIpAddresses` | IPs currently active | Read-only diagnostics |
-| `possibleOutboundIpAddresses` | All IPs the app may ever use on this plan | **Firewall allowlists — always use this** |
+| `possibleOutboundIpAddresses` | All IPs the app may ever use on this plan (Basic through PremiumV3) | **Firewall allowlists on those tiers — always use this** |
+
+!!! warning "Premium V4 does not have a listed outbound set"
+    **Premium V4** does not provide a stable set of outbound IP addresses. The portal shows **Dynamic**, and `az webapp show` returns an **empty string** for both `outboundIpAddresses` and `possibleOutboundIpAddresses` on that tier. Do not build an allowlist from an empty response. If the downstream dependency needs a deterministic source IP, use [Azure NAT Gateway integration](https://learn.microsoft.com/en-us/azure/app-service/networking/nat-gateway-integration) on the integration subnet instead — see [Outbound IP behavior with VNet Integration](../platform/networking.md#outbound-ip-behavior-with-vnet-integration) for the routing prerequisites. See also [Outbound IPs in Platform limits](../reference/platform-limits.md#networking-and-connections).
 
 Query both to understand current vs. potential exposure:
 
@@ -447,11 +450,11 @@ Example output (PII masked):
     - Enabling or disabling VNet Integration
     - Platform-side infrastructure updates
 
-    After any of these events, re-query `possibleOutboundIpAddresses` and update downstream allowlists before traffic is restored.
+    After any of these events, re-query `possibleOutboundIpAddresses` and update downstream allowlists before traffic is restored. Also re-check this after a **tier migration to or from Premium V4**: the property goes from a listed set to empty (or back), which is a different failure mode than a changed set.
 
 #### Outbound IP behavior under VNet Integration
 
-With route-all enabled (formerly `WEBSITE_VNET_ROUTE_ALL=1`, now exposed as a platform setting through the portal or CLI), all outbound traffic is routed through the VNet. The source IP remains one of the app's standard outbound IPs unless the integration subnet uses a NAT Gateway or forces traffic through a firewall or NVA, in which case the egress IP becomes that device's IP.
+With route-all enabled (formerly `WEBSITE_VNET_ROUTE_ALL=1`, now exposed as a platform setting through the portal or CLI), all outbound traffic is routed through the VNet. On Basic through PremiumV3, the source IP remains one of the app's standard outbound IPs unless the integration subnet uses a NAT Gateway or forces traffic through a firewall or NVA, in which case the egress IP becomes that device's IP. On **Premium V4**, there is no standard outbound IP to fall back to — a NAT Gateway or firewall/NVA path is required for any deterministic egress IP.
 
 Verify after enabling:
 
@@ -489,7 +492,7 @@ WEBSITE_VNET_ROUTE_ALL  1        False
 ```
 
 !!! warning "Update downstream allowlists after enabling VNet Integration"
-    Route-all changes the path of outbound traffic, but not necessarily the observed source IP. Downstream services will continue to see one of the app's standard outbound IPs unless the integration subnet uses a NAT Gateway or routes traffic through a firewall or NVA. Update allowlists to reflect the actual egress design before enabling route-all in production.
+    Route-all changes the path of outbound traffic, but not necessarily the observed source IP. On Basic through PremiumV3, downstream services will continue to see one of the app's standard outbound IPs unless the integration subnet uses a NAT Gateway or routes traffic through a firewall or NVA. On **Premium V4**, there is no standard outbound IP set, so a NAT Gateway or firewall/NVA path is required before any egress IP can be allowlisted downstream. Update allowlists to reflect the actual egress design before enabling route-all in production.
 
 #### Inbound IP and Private Endpoint behavior
 
