@@ -73,10 +73,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   core_claims:
-    - claim: "Health Check pings the configured path on every instance at one-minute intervals and considers a status code outside 200-299, or no response within one minute, a failed ping."
-      source: "https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check"
-      verified: true
-    - claim: "An instance is removed from the load balancer after a configurable number of consecutive failed pings (WEBSITE_HEALTHCHECK_MAXPINGFAILURES, 2-10, default 10), subject to an exclusion limit (WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT, default 50%), and returns to rotation once it responds healthy again; on supported tiers, an instance unhealthy for one hour is eligible for replacement only when every Health Check-enabled app or slot on that worker is also unhealthy, limited to one replacement per hour and three per day per plan plus a per-scale-unit cap, and Free/Shared instances aren't automatically replaced."
+    - claim: "Health Check pings every instance at one-minute intervals; non-2xx responses or a one-minute timeout count as failed pings, and after the configured consecutive-failure threshold an instance can be excluded subject to the unhealthy-worker limit, then returned after recovery; on supported tiers, one hour of sustained unhealthy status can lead to replacement only when every Health Check-enabled app or slot on the worker is unhealthy and replacement limits permit it."
       source: "https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check"
       verified: true
     - claim: "A single management-plane change (for example, changing an app setting) can trigger runtime recycle."
