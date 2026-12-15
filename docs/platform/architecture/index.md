@@ -688,7 +688,7 @@ Important behaviors:
 - Removal from rotation is subject to an **unhealthy-instance exclusion limit** (`WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT`, default 50%): by default, no more than half of an app's active instances are excluded at once, and an app with all instances unhealthy keeps them all in rotation to avoid a full outage.
 - A removed instance keeps being pinged and **returns to rotation** as soon as it responds healthy again.
 - On supported tiers, an instance that stays unhealthy for **one hour** is eligible for automatic replacement only when every Health Check-enabled app or slot on that worker is unhealthy. Replacement is limited to **one instance per hour and three per day per App Service plan**, and is subject to the platform's nonconfigurable per-scale-unit replacement limit (reset every 12 hours). **Free** and **Shared** instances aren't automatically replaced; scale up to **Basic** or higher to get replacement.
-- Most effective with **2+ instances** (a single-instance app is never removed from rotation, only replaced after sustained failure).
+- Most effective with **2+ instances** (a single-instance app is never removed from rotation; on supported tiers, it can be replaced after one hour of continuous unhealthy pings).
 - Used as a readiness gate during scale-out: new instances are pinged before they take traffic.
 
 <!-- diagram-id: health-check-decision -->
@@ -705,9 +705,9 @@ flowchart TD
     X -->|"No (exclusion limit reached, e.g. all instances unhealthy)"| STAY["Instance stays in rotation"]
     OUT -->|Responds healthy again| IN
     STAY -->|Responds healthy again| IN
-    U --> E{"Unhealthy 1 hour on eligible tier, and every Health Check-enabled app/slot on worker also unhealthy?"}
-    E -->|"Yes, within replacement limits"| REPL["Instance replaced (1/hour, 3/day per plan, per-scale-unit cap)"]
-    E -->|"No (Free/Shared, or another app healthy)"| U
+    U --> E{"Unhealthy 1 hour on eligible tier, every Health Check-enabled app/slot unhealthy, and replacement limits available?"}
+    E -->|Yes| REPL["Instance replaced (1/hour, 3/day per plan, per-scale-unit cap)"]
+    E -->|"Ineligible tier, another app healthy, or replacement limit reached"| U
 ```
 
 #### Example health endpoint design rules
