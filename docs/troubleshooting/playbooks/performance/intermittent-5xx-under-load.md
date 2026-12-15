@@ -233,8 +233,11 @@ AppServiceConsoleLogs
 # Validate runtime stack and startup command (worker model evidence)
 az webapp config show --resource-group <resource-group> --name <app-name> --query "{linuxFxVersion:linuxFxVersion,appCommandLine:appCommandLine,alwaysOn:alwaysOn}" --output table
 
-# Check worker and timeout-related app settings
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' || name=='GUNICORN_CMD_ARGS' || name=='WEBSITES_PORT' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
+# Check worker and timeout-related app settings (PYTHON_GUNICORN_CUSTOM_THREAD_NUM, WEBSITES_PORT,
+# and WEBSITES_CONTAINER_START_TIME_LIMIT are documented platform settings; GUNICORN_CMD_ARGS is an
+# arbitrary user-defined setting that can hold any value, so inspect its worker arguments instead
+# through the gunicorn startup log lines shown in the KQL query above, or via az webapp log tail)
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' || name=='WEBSITES_PORT' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
 
 # Inspect scale and plan context for burst periods
 az webapp show --resource-group <resource-group> --name <app-name> --query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}" --output table
@@ -247,10 +250,10 @@ az webapp show --resource-group <resource-group> --name <app-name> --query "{sta
 | `--name <app-name> --query "{linuxFxVersion:linuxFxVersion,appCommandLine:appCommandLine,alwaysOn:alwaysOn}" --output table` | Targets this web app. |
 | `--query "{linuxFxVersion:linuxFxVersion,appCommandLine:appCommandLine,alwaysOn:alwaysOn}"` | Projects only the runtime stack, startup command line, and Always On fields from the site configuration. |
 | `--output table` | Formats the selected site-configuration fields as a table. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists selected worker/concurrency, port, and startup-timeout app settings so you can inspect settings that affect load behavior. |
-| `--resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Looks up the resource in this resource group. |
-| `--name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Targets this web app. |
-| `--query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters the app-settings list to `PYTHON_GUNICORN_CUSTOM_THREAD_NUM`, `GUNICORN_CMD_ARGS`, `WEBSITES_PORT`, and `WEBSITES_CONTAINER_START_TIME_LIMIT`, then projects each setting's name and value. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists selected documented worker/concurrency, port, and startup-timeout app settings so you can inspect settings that affect load behavior; `GUNICORN_CMD_ARGS` is excluded because it is an arbitrary user-defined setting that can hold any value. |
+| `--resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Looks up the resource in this resource group. |
+| `--name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Targets this web app. |
+| `--query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters the app-settings list to `PYTHON_GUNICORN_CUSTOM_THREAD_NUM`, `WEBSITES_PORT`, and `WEBSITES_CONTAINER_START_TIME_LIMIT`, then projects each setting's name and value. |
 | `--output table` | Formats the app-settings result for quick reading in this investigation. |
 | `az webapp show --resource-group <resource-group> --name <app-name> --query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}" --output table` | Shows the running state, parent App Service Plan, and hostnames so you can place burst failures in plan context. |
 | `--resource-group <resource-group> --name <app-name> --query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}" --output table` | Looks up the resource in this resource group. |
@@ -267,7 +270,6 @@ PYTHON|3.11       gunicorn --bind 0.0.0.0:8000 src.app:app    True
 
 Name                              Value
 --------------------------------  ----------------------------
-GUNICORN_CMD_ARGS                 --workers 3 --worker-class sync --timeout 30
 WEBSITES_PORT                     8000
 WEBSITES_CONTAINER_START_TIME_LIMIT 230
 

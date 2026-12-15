@@ -206,7 +206,7 @@ AppServicePlatformLogs
 ```bash
 az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuPercentage,MemoryPercentage" --interval PT1M --aggregation Average
 az webapp config show --resource-group <resource-group> --name <app-name>
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' || name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT'].{name:name,value:value}" --output table
 az webapp log tail --resource-group <resource-group> --name <app-name>
 ```
 
@@ -217,15 +217,15 @@ az webapp log tail --resource-group <resource-group> --name <app-name>
 | `--metric "CpuPercentage,MemoryPercentage"` | Requests exactly these metrics from Azure Monitor for this check. |
 | `--interval PT1M` | Samples the metrics at this time granularity. |
 | `--aggregation Average` | Returns these aggregation(s) for each metric time bucket. |
-| `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
+| `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration, including the startup command, so you can inspect runtime, startup, logging, or auth settings. Microsoft Learn documents Gunicorn worker/thread/timeout tuning through this startup-command surface, not through an arbitrary app setting, so check `appCommandLine` here rather than reading a `GUNICORN_CMD_ARGS`-style setting by value. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table` | Lists only these two non-secret settings with their values; `WEBSITES_PORT` is a documented App Service setting, while `GUNICORN_CMD_ARGS` is an explicitly user-defined worker-argument setting (Microsoft Learn documents configuring Gunicorn through the App Service startup command, not this exact app-setting name) — never widen this filter to a connection-string or key-bearing name. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT'].{name:name,value:value}" --output table` | Lists only this one documented, non-secret platform setting with its value — never widen this allowlist to an arbitrary user-defined setting name, which can hold any value including secrets. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `--query "[?name=='WEBSITES_PORT' \|\| name=='GUNICORN_CMD_ARGS'].{name:name,value:value}"` | Filters to an explicit allowlist of non-secret settings and projects only their names and values. |
+| `--query "[?name=='WEBSITES_PORT'].{name:name,value:value}"` | Filters to this one documented, non-secret setting and projects only its name and value. |
 | `--output table` | Formats the app-settings result for quick reading in this investigation. |
-| `az webapp log tail --resource-group <resource-group> --name <app-name>` | Streams live web app logs so you can watch startup, runtime, or dependency errors as they happen. |
+| `az webapp log tail --resource-group <resource-group> --name <app-name>` | Streams live web app logs so you can watch startup, runtime, or dependency errors as they happen, including the actual Gunicorn worker/thread arguments Gunicorn logs at startup. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the web app in this resource group. |
 | `--name <app-name>` | Targets this web app. |
 
@@ -241,14 +241,14 @@ timestamp                  CpuPercentage_Average   MemoryPercentage_Average
 $ az webapp config show --resource-group <resource-group> --name <app-name>
 {
   "alwaysOn": true,
-  "linuxFxVersion": "PYTHON|3.12"
+  "linuxFxVersion": "PYTHON|3.12",
+  "appCommandLine": "gunicorn --workers 2 --threads 1 --timeout 120 app:app"
 }
 
-$ az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' || name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table
+$ az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT'].{name:name,value:value}" --output table
 Name                Value
 ------------------  --------------------------------------
 WEBSITES_PORT       8000
-GUNICORN_CMD_ARGS   --workers 2 --threads 1 --timeout 120
 ```
 
 !!! tip "How to Read This"
