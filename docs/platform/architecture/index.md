@@ -73,6 +73,12 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   core_claims:
+    - claim: "Health Check pings the configured path on every instance at one-minute intervals and considers a status code outside 200-299, or no response within one minute, a failed ping."
+      source: "https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check"
+      verified: true
+    - claim: "An instance is removed from the load balancer after a configurable number of consecutive failed pings (WEBSITE_HEALTHCHECK_MAXPINGFAILURES, 2-10, default 10), subject to an exclusion limit (WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT, default 50%), and returns to rotation once it responds healthy again; an instance unhealthy for one hour is replaced, limited to one replacement per hour and three per day per plan."
+      source: "https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check"
+      verified: true
     - claim: "A single management-plane change (for example, changing an app setting) can trigger runtime recycle."
       source: "https://learn.microsoft.com/en-us/azure/app-service/networking-features"
       verified: true
@@ -675,19 +681,27 @@ Health Check is more than a monitoring toggle; it is part of runtime traffic saf
 
 Important behaviors:
 
-- Health endpoint should return **200 only when fully warmed**.
-- If endpoint responds with **302 redirect**, Health Check does **not** follow redirect as success.
-- A **1-minute timeout** generally counts as unhealthy.
-- Most effective with **2+ instances** (single instance has limited failover value).
-- Used as a readiness gate during scale-out and recovery flows.
+- Health endpoint should return a **2xx status code (200-299) only when fully warmed**; any other status, or no response within **one minute**, counts as a failed ping.
+- If the endpoint responds with a **302 redirect**, Health Check does **not** follow the redirect as success.
+- Platform probes run at a **one-minute cadence** against the configured path on every instance.
+- An instance is marked unhealthy after a **configurable number of consecutive failed pings** (`WEBSITE_HEALTHCHECK_MAXPINGFAILURES`, 2-10 requests; default 10) and is then removed from the load balancer.
+- Removal from rotation is subject to an **unhealthy-instance exclusion limit** (`WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT`, default 50%): by default, no more than half of an app's active instances are excluded at once, and an app with all instances unhealthy keeps them all in rotation to avoid a full outage.
+- A removed instance keeps being pinged and **returns to rotation** as soon as it responds healthy again.
+- An instance that stays unhealthy for **one hour** is replaced, subject to platform limits (at most one instance replaced per hour, and at most three per day, per App Service plan).
+- Most effective with **2+ instances** (a single-instance app is never removed from rotation, only replaced after sustained failure).
+- Used as a readiness gate during scale-out: new instances are pinged before they take traffic.
 
 <!-- diagram-id: health-check-decision -->
 ```mermaid
 flowchart TD
-    P["Platform Probe"] --> H{"Health endpoint result"}
-    H -->|200 and ready| IN["Instance kept in rotation"]
-    H -->|Timeout or non-healthy| OUT["Instance marked unhealthy"]
-    OUT --> REC["Recovery/replace actions"]
+    P["Platform probe (1-minute cadence)"] --> H{"Health endpoint result"}
+    H -->|"2xx (200-299)"| IN["Instance kept/returned to rotation"]
+    H -->|"Non-2xx, redirect, or timeout"| F["Failed ping"]
+    F --> T{"Consecutive failures >= threshold?"}
+    T -->|No| P
+    T -->|Yes, within exclusion limit| OUT["Instance removed from load balancer"]
+    OUT -->|Responds healthy again| IN
+    OUT -->|Unhealthy for 1 hour| REPL["Instance replaced (rate-limited)"]
 ```
 
 #### Example health endpoint design rules
