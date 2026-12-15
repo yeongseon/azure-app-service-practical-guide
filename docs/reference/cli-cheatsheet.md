@@ -112,23 +112,23 @@ az webapp config set --resource-group $RG --name $APP_NAME --always-on true --ht
 !!! note "Reading a specific value, or a value-bearing snapshot"
     To check one **non-secret** setting's value, filter on a known-safe name, e.g. `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='FUNCTIONS_WORKER_RUNTIME'].value" --output tsv`. Do not do this for names that can hold secrets (connection strings, `*_KEY`, `*_SECRET`, `*_TOKEN`, `AzureWebJobsStorage`, `WEBSITE_RUN_FROM_PACKAGE`, `APPLICATIONINSIGHTS_CONNECTION_STRING`); for those, project `.name` only to confirm presence, e.g. `--query "[?name=='AzureWebJobsStorage'].name"`.
 
-    A **local-only, value-bearing** snapshot (for example before a rollback, or to diff full settings across slots) is sometimes genuinely required. If so, run it on your own machine only -- never in shared terminal output or a support ticket:
+    A **local-only, value-bearing** snapshot (for example before a rollback, or to diff full settings across slots) is sometimes genuinely required. If so, run it on your own machine only -- never in shared terminal output or a support ticket. Redirecting into a pre-existing file preserves that file's own permissions until a later `chmod`, so the snapshot can be briefly readable by other users; create a fresh, already-restricted file with `mktemp` before writing to it:
 
     ```bash
     umask 077
-    az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > /tmp/appsettings-snapshot.json
-    chmod 600 /tmp/appsettings-snapshot.json
+    snapshot_file=$(mktemp /tmp/appsettings-snapshot.XXXXXX.json)
+    az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"
     ```
 
     | Command | Description |
     |---|---|
-    | `umask 077` | Restricts the default permissions for newly created files before the redirect runs, so the snapshot file is never briefly readable by other users. |
-    | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > /tmp/appsettings-snapshot.json` | Writes the full app settings payload, including values, to a local file outside the repository for a genuinely required local-only snapshot (for example before a rollback). |
+    | `umask 077` | Restricts the default permissions for files this shell creates, so the file `mktemp` creates next is owner-only from the moment it exists. |
+    | `snapshot_file=$(mktemp /tmp/appsettings-snapshot.XXXXXX.json)` | Creates a new, uniquely named, owner-only-permission file and captures its path, instead of redirecting into a possibly pre-existing file with looser permissions. |
+    | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"` | Writes the full app settings payload, including values, to the freshly created local file outside the repository for a genuinely required local-only snapshot (for example before a rollback). |
     | `--resource-group $RG --name $APP_NAME` | Looks up the resource in this resource group. |
     | `--name $APP_NAME` | Targets this web app. |
-    | `chmod 600 /tmp/appsettings-snapshot.json` | Restricts the snapshot file to the current user only, covering the case of a pre-existing file that `umask` does not affect. |
 
-    Set `umask 077` before the redirect, never paste the raw output into chat, tickets, or support evidence, and delete the file after use.
+    Set `umask 077` before `mktemp`, never paste the raw output into chat, tickets, or support evidence, and delete `"$snapshot_file"` after use.
 
 ## Deployment
 
