@@ -259,7 +259,7 @@ az webapp show --resource-group <resource-group> --name <app-name> --query "{sta
 | `--query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}"` | Projects only the app state, plan resource ID, and configured hostnames. |
 | `--output table` | Formats the projected web app fields as a table for quick reading. |
 
-**Example Output:**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 ```text
 LinuxFxVersion    AppCommandLine                               AlwaysOn
