@@ -73,6 +73,9 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   core_claims:
+    - claim: "Health Check pings every instance at one-minute intervals; non-2xx responses or a one-minute timeout count as failed pings, and after the configured consecutive-failure threshold an instance can be excluded subject to the unhealthy-worker limit, then returned after recovery; on supported tiers, one hour of sustained unhealthy status can lead to replacement only when every Health Check-enabled app or slot on the worker is unhealthy and replacement limits permit it."
+      source: "https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check"
+      verified: true
     - claim: "A single management-plane change (for example, changing an app setting) can trigger runtime recycle."
       source: "https://learn.microsoft.com/en-us/azure/app-service/networking-features"
       verified: true
@@ -675,19 +678,33 @@ Health Check is more than a monitoring toggle; it is part of runtime traffic saf
 
 Important behaviors:
 
-- Health endpoint should return **200 only when fully warmed**.
-- If endpoint responds with **302 redirect**, Health Check does **not** follow redirect as success.
-- A **1-minute timeout** generally counts as unhealthy.
-- Most effective with **2+ instances** (single instance has limited failover value).
-- Used as a readiness gate during scale-out and recovery flows.
+- Health endpoint should return a **2xx status code (200-299) only when fully warmed**; any other status, or no response within **one minute**, counts as a failed ping.
+- If the endpoint responds with a **302 redirect**, Health Check does **not** follow the redirect as success.
+- Platform probes run at a **one-minute cadence** against the configured path on every instance.
+- An instance is deemed unhealthy after a **configurable number of consecutive failed pings** (`WEBSITE_HEALTHCHECK_MAXPINGFAILURES`, 2-10 requests; default 10) and becomes eligible for removal from the load balancer, subject to the exclusion limit below.
+- Removal from rotation is subject to an **unhealthy-instance exclusion limit** (`WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT`, default 50%): by default, no more than half of an app's active instances are excluded at once, and an app with all instances unhealthy keeps them all in rotation to avoid a full outage.
+- A removed instance keeps being pinged and **returns to rotation** as soon as it responds healthy again.
+- On supported tiers, an instance that stays unhealthy for **one hour** is eligible for automatic replacement only when every Health Check-enabled app or slot on that worker is unhealthy. Replacement is limited to **one instance per hour and three per day per App Service plan**, and is subject to the platform's nonconfigurable per-scale-unit replacement limit (reset every 12 hours). **Free** and **Shared** instances aren't automatically replaced; scale up to **Basic** or higher to get replacement.
+- Most effective with **2+ instances** (a single-instance app is never removed from rotation; on supported tiers, it can be replaced after one hour of continuous unhealthy pings).
+- Used as a readiness gate during scale-out: new instances are pinged before they take traffic.
 
 <!-- diagram-id: health-check-decision -->
 ```mermaid
 flowchart TD
-    P["Platform Probe"] --> H{"Health endpoint result"}
-    H -->|200 and ready| IN["Instance kept in rotation"]
-    H -->|Timeout or non-healthy| OUT["Instance marked unhealthy"]
-    OUT --> REC["Recovery/replace actions"]
+    P["Platform probe (1-minute cadence)"] --> H{"Health endpoint result"}
+    H -->|"2xx (200-299)"| IN["Instance kept/returned to rotation"]
+    H -->|"Non-2xx, redirect, or timeout"| F["Failed ping"]
+    F --> T{"Consecutive failures >= threshold?"}
+    T -->|No| P
+    T -->|Yes| U["Instance deemed unhealthy"]
+    U --> X{"Within exclusion limit?"}
+    X -->|Yes| OUT["Instance removed from load balancer"]
+    X -->|"No (exclusion limit reached, e.g. all instances unhealthy)"| STAY["Instance stays in rotation"]
+    OUT -->|Responds healthy again| IN
+    STAY -->|Responds healthy again| IN
+    U --> E{"Unhealthy 1 hour on eligible tier, every Health Check-enabled app/slot unhealthy, and replacement limits available?"}
+    E -->|Yes| REPL["Instance replaced (1/hour, 3/day per plan, per-scale-unit cap)"]
+    E -->|"Not yet unhealthy for 1 hour, ineligible tier, another app healthy, or replacement limit reached"| U
 ```
 
 #### Example health endpoint design rules

@@ -88,14 +88,18 @@ For Linux custom containers, startup reachability is more nuanced than a simple 
 - CLI:
 
 ```bash
-az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME"
+az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_PORT'].value" --output tsv
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME"` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_PORT'].value" --output tsv` | Lists only the `WEBSITES_PORT` app setting's value so you can compare it against the actual listener, without printing unrelated settings. |
 | `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
 | `--name "$APP_NAME"` | Targets this web app. |
+| `--query "[?name=='WEBSITES_PORT'].value" --output tsv` | Filters the app-settings list to the `WEBSITES_PORT` value only. This setting is documented as the custom container's HTTP port rather than a credential; do not reuse this projection for arbitrary or secret-bearing setting names (connection strings, `*_KEY`, `*_SECRET`, `*_TOKEN`, `AzureWebJobsStorage`, `WEBSITE_RUN_FROM_PACKAGE`, `APPLICATIONINSIGHTS_CONNECTION_STRING`) -- for those, project `.name` only to confirm presence. |
+
+!!! note "Full app settings list"
+    To review the complete app settings inventory for other reasons, use a shareable, names-only projection instead of a raw dump: `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table`.
 
 - Good signal: the app binds to `0.0.0.0` on the port App Service exposes through `PORT`, and any configured `WEBSITES_PORT` does not contradict that listener.
 - Bad signal: logs show a different port or localhost-only binding than the effective Linux startup path can reach.
@@ -113,15 +117,15 @@ Large images, migrations, or cold startup overhead can exceed default timeout.
 - CLI:
 
 ```bash
-az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"
+az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].value" --output tsv
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Lists only the `WEBSITES_CONTAINER_START_TIME_LIMIT` app setting so you can compare startup tolerance with observed startup time. |
-| `--resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Looks up the resource in this resource group. |
-| `--name "$APP_NAME" --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Targets this web app. |
-| `--query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT']"` | Filters the app-settings list to the `WEBSITES_CONTAINER_START_TIME_LIMIT` entry only. |
+| `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].value" --output tsv` | Lists only the `WEBSITES_CONTAINER_START_TIME_LIMIT` value so you can compare startup tolerance with observed startup time, without printing unrelated settings. |
+| `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
+| `--name "$APP_NAME"` | Targets this web app. |
+| `--query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].value" --output tsv` | Filters the app-settings list to the `WEBSITES_CONTAINER_START_TIME_LIMIT` value only. This setting is documented as a startup timeout duration rather than a credential; do not reuse this projection for arbitrary or secret-bearing setting names. |
 
 - Good signal: timeout value fits startup profile.
 - Bad signal: container initialization consistently exceeds limit.

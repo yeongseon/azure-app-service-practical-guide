@@ -47,7 +47,7 @@ flowchart TD
 ```bash
 az webapp show --resource-group $RG --name $APP_NAME --output table
 az webapp log tail --resource-group $RG --name $APP_NAME
-az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp deployment slot list --resource-group $RG --name $APP_NAME --output table
 ```
 
@@ -55,7 +55,7 @@ az webapp deployment slot list --resource-group $RG --name $APP_NAME --output ta
 |---|---|
 | `az webapp show --resource-group $RG --name $APP_NAME --output table` | Shows a quick summary of the web app resource so you can confirm state, hostname, and plan. |
 | `az webapp log tail --resource-group $RG --name $APP_NAME` | Streams live application logs for the app into the terminal. |
-| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table` | Lists the current app settings to verify runtime configuration. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags to verify runtime configuration, without printing values that may be secrets. To check one specific non-secret setting's value, filter on its name, e.g. `--query "[?name=='FUNCTIONS_WORKER_RUNTIME'].value" --output tsv`. |
 | `az webapp deployment slot list --resource-group $RG --name $APP_NAME --output table` | Lists the app's deployment slots to confirm which slots exist during triage. |
 
 > **Note:** `az webapp log tail` may not work reliably for Linux App Service. Use the Azure Portal Log stream or `/home/LogFiles` as alternatives.

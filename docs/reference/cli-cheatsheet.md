@@ -88,11 +88,11 @@ Masked output example:
 ## Configuration
 
 ```bash
-az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp config appsettings set --resource-group $RG --name $APP_NAME --settings KEY1=VALUE1 KEY2=VALUE2 --output json
 az webapp config appsettings delete --resource-group $RG --name $APP_NAME --setting-names KEY1 KEY2 --output json
 
-az webapp config connection-string list --resource-group $RG --name $APP_NAME --output table
+az webapp config connection-string list --resource-group $RG --name $APP_NAME --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
 az webapp config connection-string set --resource-group $RG --name $APP_NAME --settings MainDb="Server=tcp:<server>.database.windows.net;Database=<db>;" --connection-string-type SQLAzure --output json
 az webapp config connection-string delete --resource-group $RG --name $APP_NAME --setting-names MainDb --output json
 
@@ -101,13 +101,39 @@ az webapp config set --resource-group $RG --name $APP_NAME --always-on true --ht
 
 | Command | Description |
 |---|---|
-| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table` | Lists the app settings currently stored on the web app. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags. This is the default shareable form: app setting values can be connection strings, keys, SAS URLs, or tokens, and are intentionally excluded. |
 | `az webapp config appsettings set --resource-group $RG --name $APP_NAME --settings KEY1=VALUE1 KEY2=VALUE2 --output json` | Writes or updates the specified app settings on the web app. |
 | `az webapp config appsettings delete --resource-group $RG --name $APP_NAME --setting-names KEY1 KEY2 --output json` | Removes the named app settings from the web app configuration. |
-| `az webapp config connection-string list --resource-group $RG --name $APP_NAME --output table` | Lists the connection strings configured for the app. |
+| `az webapp config connection-string list --resource-group $RG --name $APP_NAME --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection-string names, types, and slot-sticky flags, excluding the connection string value itself. |
 | `az webapp config connection-string set --resource-group $RG --name $APP_NAME --settings MainDb="Server=tcp:<server>.database.windows.net;Database=<db>;" --connection-string-type SQLAzure --output json` | Stores the `MainDb` connection string and marks it as an Azure SQL connection string. |
 | `az webapp config connection-string delete --resource-group $RG --name $APP_NAME --setting-names MainDb --output json` | Deletes the `MainDb` connection string from the app configuration. |
 | `az webapp config set --resource-group $RG --name $APP_NAME --always-on true --http20-enabled true --output json` | Enables Always On and HTTP/2 at the site configuration level. |
+
+!!! note "Reading a specific value, or a value-bearing snapshot"
+    To check one **non-secret** setting's value, filter on a known-safe name, e.g. `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='FUNCTIONS_WORKER_RUNTIME'].value" --output tsv`. Do not do this for names that can hold secrets (connection strings, `*_KEY`, `*_SECRET`, `*_TOKEN`, `AzureWebJobsStorage`, `WEBSITE_RUN_FROM_PACKAGE`, `APPLICATIONINSIGHTS_CONNECTION_STRING`); for those, project `.name` only to confirm presence, e.g. `--query "[?name=='AzureWebJobsStorage'].name"`.
+
+    A **local-only, value-bearing** snapshot (for example before a rollback, or to diff full settings across slots) is sometimes genuinely required. If so, run it on your own machine only -- never in shared terminal output or a support ticket. Redirecting into a pre-existing file preserves that file's own permissions until a later `chmod`, so the snapshot can be briefly readable by other users; create a fresh, already-restricted file with `mktemp` before writing to it:
+
+    ```bash
+    (
+      umask 077
+      snapshot_file=$(mktemp /tmp/appsettings-snapshot.XXXXXX.json)
+      az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"
+      echo "$snapshot_file"
+    )
+    ```
+
+    | Command | Description |
+    |---|---|
+    | `( ... )` | Runs the enclosed commands in a subshell so `umask 077` affects only this snapshot and does not change the umask for the rest of your shell session. |
+    | `umask 077` | Restricts the default permissions for files this shell creates, so the file `mktemp` creates next is owner-only from the moment it exists. |
+    | `snapshot_file=$(mktemp /tmp/appsettings-snapshot.XXXXXX.json)` | Creates a new, uniquely named, owner-only-permission file and captures its path, instead of redirecting into a possibly pre-existing file with looser permissions. |
+    | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > "$snapshot_file"` | Writes the full app settings payload, including values, to the freshly created local file outside the repository for a genuinely required local-only snapshot (for example before a rollback). |
+    | `--resource-group $RG --name $APP_NAME` | Looks up the resource in this resource group. |
+    | `--name $APP_NAME` | Targets this web app. |
+    | `--output json` | Writes the complete value-bearing app-settings response as JSON to the restricted local snapshot file; do not share this output. |
+
+    Note the printed `$snapshot_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
 
 ## Deployment
 
