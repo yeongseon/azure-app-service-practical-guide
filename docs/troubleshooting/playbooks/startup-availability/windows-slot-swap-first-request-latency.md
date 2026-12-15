@@ -171,7 +171,7 @@ az webapp config show --resource-group <resource-group> --name <app-name> --slot
 | `--name <app-name>` | Selects the parent web app. |
 | `--slot <slot-name>` | Selects the slot being compared. |
 
-Store exports in an access-controlled incident location. The app-setting comparison above is already restricted to names and slot-setting flags, so it is safe to attach to the incident record as-is; if a specific setting's actual value must be compared, filter on that one known-safe name (`--query "[?name=='<setting-name>'].value"`) rather than capturing the full list.
+Store exports in an access-controlled incident location. The app-setting comparison above is already restricted to names and slot-setting flags, so it is safe to attach to the incident record as-is; if a specific setting's actual value must be compared, first confirm the named setting is non-secret (not a connection string, key, secret, token, or `WEBSITE_RUN_FROM_PACKAGE`-style SAS URL) -- the `<setting-name>` placeholder itself does not guarantee this -- then filter on that one confirmed-safe name (`--query "[?name=='<setting-name>'].value"`) rather than capturing the full list.
 
 ### Request comparison
 

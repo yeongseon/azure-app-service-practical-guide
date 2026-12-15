@@ -234,8 +234,8 @@ az webapp config appsettings list --resource-group <resource-group> --name <app-
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, slotSetting:slotSetting}" --output table
 
 # Capture connection string name/type parity across slots (no values)
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table
+az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
+az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
 
 # Validate swap warm-up settings on staging slot
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
@@ -258,17 +258,17 @@ az webapp show --resource-group <resource-group> --name <app-name> --query "{sta
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
 | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects every setting's name and slot-sticky flag only, excluding all values. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, type, and slot-setting flag only so no connection-string value is printed. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, connection type (aliased to `connectionType` because Azure CLI table output hides a key literally named `type`), and slot-setting flag only so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
-| `--query "[].{name:name, type:type, slotSetting:slotSetting}"` | Projects every connection string's name, type, and slot-sticky flag only, excluding the value. |
+| `--query "[].{name:name, connectionType:type, slotSetting:slotSetting}"` | Projects every connection string's name, type (aliased as `connectionType` so it renders in table output, since Azure CLI hides a bare `type` key), and slot-sticky flag only, excluding the value. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, type, and slot-setting flag only so no connection-string value is printed. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, connection type (aliased to `connectionType` because Azure CLI table output hides a key literally named `type`), and slot-setting flag only so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
-| `--query "[].{name:name, type:type, slotSetting:slotSetting}"` | Projects every connection string's name, type, and slot-sticky flag only, excluding the value. |
+| `--query "[].{name:name, connectionType:type, slotSetting:slotSetting}"` | Projects every connection string's name, type (aliased as `connectionType` so it renders in table output, since Azure CLI hides a bare `type` key), and slot-sticky flag only, excluding the value. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
@@ -310,7 +310,7 @@ Running  True       <app-name>.azurewebsites.net
 ```
 
 !!! tip "How to Read This"
-    The name/slot-setting comparison is enough to spot drift risk: a key that differs across slots and is not marked sticky (`SlotSetting=False`) is the signal to chase. Only pull the actual value, with the secure local-only capture above, once you have narrowed down which key needs it.
+    This comparison identifies missing keys and stickiness mismatches, but it cannot detect value drift. If names and stickiness match and drift remains suspected, compare only the specific values needed using the secure local-only procedure below.
 
 ### CLI Investigation Commands (Focused Drift Diff)
 
@@ -318,32 +318,39 @@ Running  True       <app-name>.azurewebsites.net
     `DB_CONNECTION_STRING`, `REDIS_CONNECTION_STRING`, and `KEY_VAULT_URI` can carry credentials or SAS-bearing endpoints. Run this capture locally only, write it to a path outside the repository with `umask 077`, never paste the output into tickets, chat, or support evidence, and delete it once the drift comparison is done.
 
 ```bash
-# Export critical app settings for both slots (table view for rapid review)
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table
+# Export critical app settings for both slots (local only: outside the repo, owner-readable only)
+umask 077
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-production.txt
 
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-staging.txt
 
 # Validate identity used by app
 az webapp identity show --resource-group <resource-group> --name <app-name> --output table
 
 # Validate role assignments for production-scoped dependencies
 az role assignment list --assignee <object-id> --scope /subscriptions/<subscription-id>/resourceGroups/<resource-group> --all --output table
+
+# After comparing /tmp/drift-production.txt and /tmp/drift-staging.txt locally, delete them
+rm -f /tmp/drift-production.txt /tmp/drift-staging.txt
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `umask 077` | Sets the file-creation mask so the redirected output files below are created readable and writable by the owner only. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-production.txt` | Lists app settings so you can verify the effective configuration keys involved in this scenario, redirecting the value-bearing output to a path outside the repository instead of printing it to the terminal. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
 | `--query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `> /tmp/drift-production.txt` | Redirects the value-bearing table output to a file outside the repository instead of the terminal, so it does not land in a transcript or support evidence. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-staging.txt` | Lists app settings so you can verify the effective configuration keys involved in this scenario, redirecting the value-bearing output to a path outside the repository instead of printing it to the terminal. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
 | `--query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
+| `> /tmp/drift-staging.txt` | Redirects the value-bearing table output to a file outside the repository instead of the terminal, so it does not land in a transcript or support evidence. |
 | `az webapp identity show --resource-group <resource-group> --name <app-name> --output table` | Shows the web app managed identity so you can verify which principal App Service is using. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
@@ -353,8 +360,9 @@ az role assignment list --assignee <object-id> --scope /subscriptions/<subscript
 | `--scope /subscriptions/<subscription-id>/resourceGroups/<resource-group>` | Limits the role-assignment lookup to this Azure resource scope. |
 | `--all` | Includes all visible assignments for the specified principal instead of a narrower default result set. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
+| `rm -f /tmp/drift-production.txt /tmp/drift-staging.txt` | Deletes the local, owner-only capture files after the drift comparison is done, so they are not left on disk. |
 
-**Example Output:**
+**Example Output (contents of the local `/tmp/drift-*.txt` files, not printed to the terminal):**
 
 ```text
 Name                             Value                                           SlotSetting
@@ -438,8 +446,8 @@ AppServiceConsoleLogs
 ```bash
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, slotSetting:slotSetting}" --output table
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table
+az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
+az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
 ```
 
 | Command | Purpose |
@@ -456,13 +464,13 @@ az webapp config connection-string list --resource-group <resource-group> --name
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
 | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects every setting's name and slot-sticky flag only, excluding all values. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, type, and slot-setting flag only so no connection-string value is printed. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, connection type (aliased to `connectionType` because Azure CLI table output hides a key literally named `type`), and slot-setting flag only so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
-| `--query "[].{name:name, type:type, slotSetting:slotSetting}"` | Projects every connection string's name, type, and slot-sticky flag only, excluding the value. |
+| `--query "[].{name:name, connectionType:type, slotSetting:slotSetting}"` | Projects every connection string's name, type (aliased as `connectionType` so it renders in table output, since Azure CLI hides a bare `type` key), and slot-sticky flag only, excluding the value. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, type, and slot-setting flag only so no connection-string value is printed. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, connection type (aliased to `connectionType` because Azure CLI table output hides a key literally named `type`), and slot-setting flag only so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
@@ -528,10 +536,10 @@ AppServiceConsoleLogs
 ```bash
 az webapp identity show --resource-group <resource-group> --name <app-name>
 az role assignment list --assignee <object-id> --scope /subscriptions/<subscription-id>/resourceGroups/<resource-group> --all
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production
+az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}" --output table
 ```
 
-The connection-string list above returns values and is needed here to confirm the string actually resolves in the production slot context; handle it under the same local-only guidance as the [Focused Drift Diff](#cli-investigation-commands-focused-drift-diff) capture above.
+The connection-string query above returns the value for the one named connection string so you can confirm it actually resolves in the production slot context; it is scoped to that single name instead of the full `connection-string list` output, and must still be handled under the same local-only guidance as the [Focused Drift Diff](#cli-investigation-commands-focused-drift-diff) capture above.
 
 | Command | Purpose |
 |---------|---------|
@@ -542,10 +550,12 @@ The connection-string list above returns values and is needed here to confirm th
 | `--assignee <object-id>` | Limits the role-assignment lookup to the specified principal or object ID. |
 | `--scope /subscriptions/<subscription-id>/resourceGroups/<resource-group>` | Limits the role-assignment lookup to this Azure resource scope. |
 | `--all` | Includes all visible assignments for the specified principal instead of a narrower default result set. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production` | Lists connection strings so you can compare effective dependency configuration across slots. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}" --output table` | Lists connection strings and filters to the single named connection string under investigation, so no other connection-string value is printed alongside it. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
+| `--query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}"` | Filters the returned list to the one named connection string, then projects its name, value, type (aliased as `connectionType` so it renders in table output, since Azure CLI hides a bare `type` key), and slot-sticky flag. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 
 ### Normal vs Abnormal Comparison
 

@@ -133,6 +133,7 @@ az webapp restart --resource-group <resource-group> --name <app-name>
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--query "[?name=='WEBSITES_PORT' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT' || name=='WEBSITE_WARMUP_PATH'].{name:name,value:value}"` | Filters the returned list to the named, non-sensitive settings and projects only their name/value pairs. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
+| `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration, including the container startup command and Linux runtime settings, so you can confirm the forwarding target is configured correctly. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `az webapp restart --resource-group <resource-group> --name <app-name>` | Restarts the web app so the updated configuration or image is exercised again. |

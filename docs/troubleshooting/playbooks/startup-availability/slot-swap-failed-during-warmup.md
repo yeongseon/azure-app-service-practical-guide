@@ -469,7 +469,7 @@ AppServiceConsoleLogs
 ```bash
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, slotSetting:slotSetting}" --output table
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table
+az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
 ```
 
 | Command | Purpose |
@@ -486,11 +486,11 @@ az webapp config connection-string list --resource-group <resource-group> --name
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
 | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects every setting's name and slot-sticky flag only, excluding all values. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, type, and slot-setting flag only so no connection-string value is printed. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, connection type (aliased to `connectionType` because Azure CLI table output hides a key literally named `type`), and slot-setting flag only so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
-| `--query "[].{name:name, type:type, slotSetting:slotSetting}"` | Projects every connection string's name, type, and slot-sticky flag only, excluding the value. |
+| `--query "[].{name:name, connectionType:type, slotSetting:slotSetting}"` | Projects every connection string's name, type (aliased as `connectionType` so it renders in table output, since Azure CLI hides a bare `type` key), and slot-sticky flag only, excluding the value. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
 
 ### H4: Health Check behavior conflicts with swap warm-up timing
