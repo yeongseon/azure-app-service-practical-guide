@@ -92,7 +92,7 @@ az webapp config appsettings list --resource-group $RG --name $APP_NAME --query 
 az webapp config appsettings set --resource-group $RG --name $APP_NAME --settings KEY1=VALUE1 KEY2=VALUE2 --output json
 az webapp config appsettings delete --resource-group $RG --name $APP_NAME --setting-names KEY1 KEY2 --output json
 
-az webapp config connection-string list --resource-group $RG --name $APP_NAME --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table
+az webapp config connection-string list --resource-group $RG --name $APP_NAME --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
 az webapp config connection-string set --resource-group $RG --name $APP_NAME --settings MainDb="Server=tcp:<server>.database.windows.net;Database=<db>;" --connection-string-type SQLAzure --output json
 az webapp config connection-string delete --resource-group $RG --name $APP_NAME --setting-names MainDb --output json
 
@@ -104,7 +104,7 @@ az webapp config set --resource-group $RG --name $APP_NAME --always-on true --ht
 | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags. This is the default shareable form: app setting values can be connection strings, keys, SAS URLs, or tokens, and are intentionally excluded. |
 | `az webapp config appsettings set --resource-group $RG --name $APP_NAME --settings KEY1=VALUE1 KEY2=VALUE2 --output json` | Writes or updates the specified app settings on the web app. |
 | `az webapp config appsettings delete --resource-group $RG --name $APP_NAME --setting-names KEY1 KEY2 --output json` | Removes the named app settings from the web app configuration. |
-| `az webapp config connection-string list --resource-group $RG --name $APP_NAME --query "[].{name:name, type:type, slotSetting:slotSetting}" --output table` | Lists connection-string names, types, and slot-sticky flags, excluding the connection string value itself. |
+| `az webapp config connection-string list --resource-group $RG --name $APP_NAME --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection-string names, types, and slot-sticky flags, excluding the connection string value itself. |
 | `az webapp config connection-string set --resource-group $RG --name $APP_NAME --settings MainDb="Server=tcp:<server>.database.windows.net;Database=<db>;" --connection-string-type SQLAzure --output json` | Stores the `MainDb` connection string and marks it as an Azure SQL connection string. |
 | `az webapp config connection-string delete --resource-group $RG --name $APP_NAME --setting-names MainDb --output json` | Deletes the `MainDb` connection string from the app configuration. |
 | `az webapp config set --resource-group $RG --name $APP_NAME --always-on true --http20-enabled true --output json` | Enables Always On and HTTP/2 at the site configuration level. |
@@ -115,18 +115,20 @@ az webapp config set --resource-group $RG --name $APP_NAME --always-on true --ht
     A **local-only, value-bearing** snapshot (for example before a rollback, or to diff full settings across slots) is sometimes genuinely required. If so, run it on your own machine only -- never in shared terminal output or a support ticket:
 
     ```bash
+    umask 077
     az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > /tmp/appsettings-snapshot.json
     chmod 600 /tmp/appsettings-snapshot.json
     ```
 
     | Command | Description |
     |---|---|
+    | `umask 077` | Restricts the default permissions for newly created files before the redirect runs, so the snapshot file is never briefly readable by other users. |
     | `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output json > /tmp/appsettings-snapshot.json` | Writes the full app settings payload, including values, to a local file outside the repository for a genuinely required local-only snapshot (for example before a rollback). |
     | `--resource-group $RG --name $APP_NAME` | Looks up the resource in this resource group. |
     | `--name $APP_NAME` | Targets this web app. |
-    | `chmod 600 /tmp/appsettings-snapshot.json` | Restricts the snapshot file to the current user only. |
+    | `chmod 600 /tmp/appsettings-snapshot.json` | Restricts the snapshot file to the current user only, covering the case of a pre-existing file that `umask` does not affect. |
 
-    Write it outside the repository with `umask 077` (or `chmod 600` after), never paste the raw output into chat, tickets, or support evidence, and delete the file after use.
+    Set `umask 077` before the redirect, never paste the raw output into chat, tickets, or support evidence, and delete the file after use.
 
 ## Deployment
 
