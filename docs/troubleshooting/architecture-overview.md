@@ -222,7 +222,7 @@ az webapp log show --resource-group <resource-group> --name <app-name>
 az monitor activity-log list --resource-group <resource-group> --offset 24h
 az monitor metrics list --resource <app-resource-id> --metric "Http5xx,Requests,AverageResponseTime,MemoryWorkingSet" --interval PT1M
 az webapp config show --resource-group <resource-group> --name <app-name>
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 ```
 
 | Command | Purpose |
@@ -240,9 +240,11 @@ az webapp config appsettings list --resource-group <resource-group> --name <app-
 | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists the app setting names and slot-stickiness currently applied to this web app, without exposing values that may hold connection strings, keys, or tokens. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only `name` and `slotSetting`, excluding setting values from the shared evidence. |
+| `--output table` | Renders the projection as a table. |
 
 Before pasting a query, set the blade-level `Time range` to match the `| where TimeGenerated > ago(...)` clause in the query. Keep the editor in `KQL mode` rather than `Simple mode`; every query below requires raw Kusto.
 

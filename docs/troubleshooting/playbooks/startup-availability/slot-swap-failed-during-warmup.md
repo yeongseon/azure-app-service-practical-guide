@@ -256,9 +256,13 @@ AppServicePlatformLogs
 # Check warm-up and startup-related app settings on staging slot
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT' || name=='WEBSITES_PORT'].{name:name,value:value}" --output table
 
-# Compare production and staging startup-critical settings
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='WEBSITES_PORT' || name=='PORT' || name=='DATABASE_URL' || name=='FEATURE_FLAGS'].{name:name,slot:'production',value:value}" --output table
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITES_PORT' || name=='PORT' || name=='DATABASE_URL' || name=='FEATURE_FLAGS'].{name:name,slot:'<staging-slot>',value:value}" --output table
+# Compare production and staging startup-critical settings (non-sensitive values only)
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='WEBSITES_PORT' || name=='PORT' || name=='FEATURE_FLAGS'].{name:name,slot:'production',value:value}" --output table
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITES_PORT' || name=='PORT' || name=='FEATURE_FLAGS'].{name:name,slot:'<staging-slot>',value:value}" --output table
+
+# Confirm DATABASE_URL is present and slot-sticky in both slots (presence only; value can hold credentials)
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DATABASE_URL'].{name:name,slotSetting:slotSetting}" --output table
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DATABASE_URL'].{name:name,slotSetting:slotSetting}" --output table
 
 # Trigger and observe slot swap behavior
 az webapp deployment slot swap --resource-group <resource-group> --name <app-name> --slot <staging-slot> --target-slot production
@@ -273,17 +277,29 @@ az webapp log tail --resource-group <resource-group> --name <app-name> --slot <s
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
 | `--query "[?name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT' \|\| name=='WEBSITES_PORT'].{name:name,value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='DATABASE_URL' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'production',value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'production',value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, filtered to the non-sensitive port and feature-flag settings so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
-| `--query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='DATABASE_URL' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'production',value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
+| `--query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'production',value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='DATABASE_URL' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'<staging-slot>',value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'<staging-slot>',value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, filtered to the non-sensitive port and feature-flag settings so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
-| `--query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='DATABASE_URL' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'<staging-slot>',value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
+| `--query "[?name=='WEBSITES_PORT' \|\| name=='PORT' \|\| name=='FEATURE_FLAGS'].{name:name,slot:'<staging-slot>',value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DATABASE_URL'].{name:name,slotSetting:slotSetting}" --output table` | Lists app settings so you can confirm `DATABASE_URL` is present and its slot-sticky flag, without printing the connection-string value. |
+| `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
+| `--name <app-name>` | Specifies the target web app name for this command. |
+| `--slot production` | Targets the production slot explicitly. |
+| `--query "[?name=='DATABASE_URL'].{name:name,slotSetting:slotSetting}"` | Filters to the single named setting and projects only its name and slot-sticky flag, excluding the value. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DATABASE_URL'].{name:name,slotSetting:slotSetting}" --output table` | Lists app settings so you can confirm `DATABASE_URL` is present and its slot-sticky flag, without printing the connection-string value. |
+| `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
+| `--name <app-name>` | Specifies the target web app name for this command. |
+| `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
+| `--query "[?name=='DATABASE_URL'].{name:name,slotSetting:slotSetting}"` | Filters to the single named setting and projects only its name and slot-sticky flag, excluding the value. |
 | `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp deployment slot swap --resource-group <resource-group> --name <app-name> --slot <staging-slot> --target-slot production` | Starts a slot swap so you can reproduce or validate swap behavior between the source and target slots. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
@@ -309,15 +325,21 @@ Name           Slot           Value
 -------------  -------------  ---------------------------
 WEBSITES_PORT  production     8000
 PORT           production     8000
-DATABASE_URL   production     <masked>
 FEATURE_FLAGS  production     stable
 
 Name           Slot             Value
 -------------  ---------------  ---------------------------
 WEBSITES_PORT  <staging-slot>   8000
 PORT           <staging-slot>   8000
-DATABASE_URL   <staging-slot>   <masked>
 FEATURE_FLAGS  <staging-slot>   preprod
+
+Name          SlotSetting
+------------  -----------
+DATABASE_URL  True
+
+Name          SlotSetting
+------------  -----------
+DATABASE_URL  True
 
 Status
 --------
@@ -358,17 +380,19 @@ AppServiceConsoleLogs
 
 **CLI (long flags only)**
 ```bash
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
 az webapp log tail --resource-group <resource-group> --name <app-name> --slot <staging-slot>
 az webapp config appsettings set --resource-group <resource-group> --name <app-name> --slot <staging-slot> --settings WEBSITES_CONTAINER_START_TIME_LIMIT=600
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot>` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, filtered to the single non-sensitive `WEBSITES_CONTAINER_START_TIME_LIMIT` setting so no other value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
+| `--query "[?name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters the returned list to the single named, non-sensitive setting and projects only its name and value. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp log tail --resource-group <resource-group> --name <app-name> --slot <staging-slot>` | Streams live app and platform log output from the target web app while you reproduce the issue. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
@@ -399,17 +423,19 @@ AppServiceHTTPLogs
 
 **CLI (long flags only)**
 ```bash
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value}" --output table
 az webapp config appsettings set --resource-group <resource-group> --name <app-name> --slot <staging-slot> --settings WEBSITE_SWAP_WARMUP_PING_PATH=/ready WEBSITE_SWAP_WARMUP_PING_STATUSES=200,202
 az webapp deployment slot swap --resource-group <resource-group> --name <app-name> --slot <staging-slot> --target-slot production
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot>` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, filtered to the warm-up-relevant non-sensitive settings so no other value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
+| `--query "[?name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 | `az webapp config appsettings set --resource-group <resource-group> --name <app-name> --slot <staging-slot> --settings WEBSITE_SWAP_WARMUP_PING_PATH=/ready WEBSITE_SWAP_WARMUP_PING_STATUSES=200,202` | Updates app settings so you can change the startup, warm-up, or health configuration under test. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
@@ -441,25 +467,31 @@ AppServiceConsoleLogs
 
 **CLI (long flags only)**
 ```bash
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot>
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, slotSetting:slotSetting}" --output table
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, slotSetting:slotSetting}" --output table
+az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, projected to names and slot-setting flags only so no value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot>` | Lists app settings so you can verify the effective configuration keys involved in this scenario. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects every setting's name and slot-sticky flag only, excluding all values. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, projected to names and slot-setting flags only so no value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot>` | Lists connection strings so you can compare effective dependency configuration across slots. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects every setting's name and slot-sticky flag only, excluding all values. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[].{name:name, connectionType:type, slotSetting:slotSetting}" --output table` | Lists connection strings so you can compare effective dependency configuration across slots, projected to name, connection type (aliased to `connectionType` because Azure CLI table output hides a key literally named `type`), and slot-setting flag only so no connection-string value is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
+| `--query "[].{name:name, connectionType:type, slotSetting:slotSetting}"` | Projects every connection string's name, type (aliased as `connectionType` so it renders in table output, since Azure CLI hides a bare `type` key), and slot-sticky flag only, excluding the value. |
+| `--output table` | Formats the command output as a readable table for quick triage. |
 
 ### H4: Health Check behavior conflicts with swap warm-up timing
 **Support signals**

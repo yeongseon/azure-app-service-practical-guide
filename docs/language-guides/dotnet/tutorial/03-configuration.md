@@ -86,12 +86,13 @@ flowchart TD
 az webapp config appsettings list \
   --resource-group "$RESOURCE_GROUP_NAME" \
   --name "$WEB_APP_NAME" \
+  --query "[].{name:name, slotSetting:slotSetting}" \
   --output table
 ```
 
 | Command/Code | Purpose |
 |--------------|---------|
-| `az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --output table` | Lists the current App Service application settings in table form. |
+| `az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists the current App Service application setting names and slot-stickiness in table form, without exposing values (which can include connection strings or secrets). |
 
 Use App Settings for non-secret and secret values, but prefer managed identity where possible.
 
@@ -226,13 +227,15 @@ variables:
 ## Verification
 
 ```bash
-az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --output table
+az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table
+az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --query "[?name=='ASPNETCORE_ENVIRONMENT'].value" --output tsv
 curl --silent "https://$WEB_APP_NAME.azurewebsites.net/info"
 ```
 
 | Command/Code | Purpose |
 |--------------|---------|
-| `az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --output table` | Verifies the configured App Settings on the deployed app. |
+| `az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table` | Verifies which App Settings are configured and which are slot-sticky, without exposing values. |
+| `az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --query "[?name=='ASPNETCORE_ENVIRONMENT'].value" --output tsv` | Reads the value of the non-sensitive `ASPNETCORE_ENVIRONMENT` setting only; do not use this filtered-value pattern for connection strings or other secret-bearing names. |
 | `curl --silent "https://$WEB_APP_NAME.azurewebsites.net/info"` | Calls the app endpoint to confirm configuration values are being read at runtime. |
 
 Check that:
