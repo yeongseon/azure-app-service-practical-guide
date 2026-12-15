@@ -76,7 +76,7 @@ content_validation:
     - claim: "Health Check pings the configured path on every instance at one-minute intervals and considers a status code outside 200-299, or no response within one minute, a failed ping."
       source: "https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check"
       verified: true
-    - claim: "An instance is removed from the load balancer after a configurable number of consecutive failed pings (WEBSITE_HEALTHCHECK_MAXPINGFAILURES, 2-10, default 10), subject to an exclusion limit (WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT, default 50%), and returns to rotation once it responds healthy again; an instance unhealthy for one hour is replaced, limited to one replacement per hour and three per day per plan."
+    - claim: "An instance is removed from the load balancer after a configurable number of consecutive failed pings (WEBSITE_HEALTHCHECK_MAXPINGFAILURES, 2-10, default 10), subject to an exclusion limit (WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT, default 50%), and returns to rotation once it responds healthy again; on supported tiers, an instance unhealthy for one hour is eligible for replacement only when every Health Check-enabled app or slot on that worker is also unhealthy, limited to one replacement per hour and three per day per plan plus a per-scale-unit cap, and Free/Shared instances aren't automatically replaced."
       source: "https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check"
       verified: true
     - claim: "A single management-plane change (for example, changing an app setting) can trigger runtime recycle."
@@ -687,7 +687,7 @@ Important behaviors:
 - An instance is marked unhealthy after a **configurable number of consecutive failed pings** (`WEBSITE_HEALTHCHECK_MAXPINGFAILURES`, 2-10 requests; default 10) and is then removed from the load balancer.
 - Removal from rotation is subject to an **unhealthy-instance exclusion limit** (`WEBSITE_HEALTHCHECK_MAXUNHEALTHYWORKERPERCENT`, default 50%): by default, no more than half of an app's active instances are excluded at once, and an app with all instances unhealthy keeps them all in rotation to avoid a full outage.
 - A removed instance keeps being pinged and **returns to rotation** as soon as it responds healthy again.
-- An instance that stays unhealthy for **one hour** is replaced, subject to platform limits (at most one instance replaced per hour, and at most three per day, per App Service plan).
+- On supported tiers, an instance that stays unhealthy for **one hour** is eligible for automatic replacement only when every Health Check-enabled app or slot on that worker is unhealthy. Replacement is limited to **one instance per hour and three per day per App Service plan**, and is subject to the platform's nonconfigurable per-scale-unit replacement limit (reset every 12 hours). **Free** and **Shared** instances aren't automatically replaced; scale up to **Basic** or higher to get replacement.
 - Most effective with **2+ instances** (a single-instance app is never removed from rotation, only replaced after sustained failure).
 - Used as a readiness gate during scale-out: new instances are pinged before they take traffic.
 
@@ -699,9 +699,15 @@ flowchart TD
     H -->|"Non-2xx, redirect, or timeout"| F["Failed ping"]
     F --> T{"Consecutive failures >= threshold?"}
     T -->|No| P
-    T -->|Yes, within exclusion limit| OUT["Instance removed from load balancer"]
+    T -->|Yes| U["Instance deemed unhealthy"]
+    U --> X{"Within exclusion limit?"}
+    X -->|Yes| OUT["Instance removed from load balancer"]
+    X -->|"No (exclusion limit reached, e.g. all instances unhealthy)"| STAY["Instance stays in rotation"]
     OUT -->|Responds healthy again| IN
-    OUT -->|Unhealthy for 1 hour| REPL["Instance replaced (rate-limited)"]
+    STAY -->|Responds healthy again| IN
+    U --> E{"Unhealthy 1 hour on eligible tier, and every Health Check-enabled app/slot on worker also unhealthy?"}
+    E -->|"Yes, within replacement limits"| REPL["Instance replaced (1/hour, 3/day per plan, per-scale-unit cap)"]
+    E -->|"No (Free/Shared, or another app healthy)"| U
 ```
 
 #### Example health endpoint design rules
