@@ -105,8 +105,10 @@ def connect_with_secret():
 ## Troubleshooting
 
 - Environment variable contains literal `@Microsoft.KeyVault(...)`:
-    - Reference resolution failed; verify identity and Key Vault permissions.- `Secret not found` or stale value:
-    - Check secret name/version and remember updates may take time to refresh.- Works in one slot, fails in another:
+    - Reference resolution failed; verify identity and Key Vault permissions.
+- `Secret not found` or stale value:
+    - Check secret name/version and remember updates may take time to refresh.
+- Works in one slot, fails in another:
     - Confirm slot-specific app settings and identity assignments.
 ## Advanced Topics
 
