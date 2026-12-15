@@ -97,6 +97,7 @@ flowchart TD
 az webapp config appsettings list \
   --resource-group "$RG" \
   --name "$APP_NAME" \
+  --query "[].{name:name, slotSetting:slotSetting}" \
   --output table
 ```
 
@@ -105,9 +106,10 @@ az webapp config appsettings list \
 | `az webapp config appsettings list` | Lists the current App Service application settings. |
 | `--resource-group "$RG"` | Targets the resource group that contains the app. |
 | `--name "$APP_NAME"` | Selects the web app whose settings you want to inspect. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only setting names and slot-stickiness, excluding values so secrets (connection strings, keys) never appear in shared terminal output. |
 | `--output table` | Displays the settings in a readable table format. |
 
-You should see values like `SPRING_PROFILES_ACTIVE=production`, `JAVA_OPTS=...`, and `APPLICATIONINSIGHTS_CONNECTION_STRING`.
+You should see names like `SPRING_PROFILES_ACTIVE`, `JAVA_OPTS`, and `APPLICATIONINSIGHTS_CONNECTION_STRING` present. Avoid including app-setting values in shared output: `JAVA_OPTS` can carry arbitrary JVM arguments and system properties (including credentials), and while `APPLICATIONINSIGHTS_CONNECTION_STRING`'s instrumentation key is not itself a security token or key, the connection string still identifies the Application Insights resource and should not be pasted into shared terminal output or support evidence.
 
 ### Update runtime settings with long flags
 
@@ -241,6 +243,7 @@ az webapp config appsettings set \
 az webapp config appsettings list \
   --resource-group "$RG" \
   --name "$APP_NAME" \
+  --query "[].{name:name, slotSetting:slotSetting}" \
   --output table
 
 curl "https://$APP_NAME.azurewebsites.net/info"
@@ -248,7 +251,7 @@ curl "https://$APP_NAME.azurewebsites.net/info"
 
 | Command/Code | Purpose |
 |--------------|---------|
-| `az webapp config appsettings list ... --output table` | Re-checks the deployed app settings after configuration changes. |
+| `az webapp config appsettings list ... --query "[].{name:name, slotSetting:slotSetting}" --output table` | Re-checks which settings and slot-stickiness are present after configuration changes, without exposing values. |
 | `curl "https://$APP_NAME.azurewebsites.net/info"` | Verifies that runtime metadata reflects the expected configuration in Azure. |
 
 Confirm expected profile and config-driven behavior.
