@@ -261,7 +261,7 @@ az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuP
 | `--interval PT1M` | Samples the metrics at this time granularity. |
 | `--aggregation Average` | Returns these aggregation(s) for each metric time bucket. |
 
-**Example Output (sanitized)**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 ```text
 $ az webapp config show --resource-group <resource-group> --name <app-name>

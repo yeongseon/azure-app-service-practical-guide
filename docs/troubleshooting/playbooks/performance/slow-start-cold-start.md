@@ -203,17 +203,17 @@ az webapp log tail --resource-group <resource-group> --name <app-name>
 | `--resource-group <resource-group> --name <app-name>` | Looks up the web app in this resource group. |
 | `--name <app-name>` | Targets this web app. |
 
-**Example Output (sanitized)**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 ```text
 $ az webapp show --resource-group <resource-group> --name <app-name> --query "siteConfig.alwaysOn"
 false
 
 $ az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITE_WARMUP_PATH' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
-[
-  {"name": "WEBSITES_CONTAINER_START_TIME_LIMIT", "value": "230"},
-  {"name": "WEBSITE_WARMUP_PATH", "value": "/timing"}
-]
+Name                                  Value
+------------------------------------  --------
+WEBSITES_CONTAINER_START_TIME_LIMIT  230
+WEBSITE_WARMUP_PATH                  /timing
 
 $ az webapp deployment list --resource-group <resource-group> --name <app-name>
 [

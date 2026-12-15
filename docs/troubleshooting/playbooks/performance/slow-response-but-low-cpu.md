@@ -220,7 +220,7 @@ az webapp log tail --resource-group <resource-group> --name <app-name>
 | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table` | Lists only these two documented, non-secret worker/port settings with their values; never widen this filter to a connection-string or key-bearing name. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table` | Lists only these two non-secret settings with their values; `WEBSITES_PORT` is a documented App Service setting, while `GUNICORN_CMD_ARGS` is an explicitly user-defined worker-argument setting (Microsoft Learn documents configuring Gunicorn through the App Service startup command, not this exact app-setting name) — never widen this filter to a connection-string or key-bearing name. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
 | `--query "[?name=='WEBSITES_PORT' \|\| name=='GUNICORN_CMD_ARGS'].{name:name,value:value}"` | Filters to an explicit allowlist of non-secret settings and projects only their names and values. |
@@ -229,7 +229,7 @@ az webapp log tail --resource-group <resource-group> --name <app-name>
 | `--resource-group <resource-group> --name <app-name>` | Looks up the web app in this resource group. |
 | `--name <app-name>` | Targets this web app. |
 
-**Example Output (sanitized)**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 ```text
 $ az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuPercentage,MemoryPercentage" --interval PT1M --aggregation Average
@@ -245,10 +245,10 @@ $ az webapp config show --resource-group <resource-group> --name <app-name>
 }
 
 $ az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' || name=='GUNICORN_CMD_ARGS'].{name:name,value:value}" --output table
-[
-  {"name": "WEBSITES_PORT", "value": "8000"},
-  {"name": "GUNICORN_CMD_ARGS", "value": "--workers 2 --threads 1 --timeout 120"}
-]
+Name                Value
+------------------  --------------------------------------
+WEBSITES_PORT       8000
+GUNICORN_CMD_ARGS   --workers 2 --threads 1 --timeout 120
 ```
 
 !!! tip "How to Read This"
