@@ -110,7 +110,7 @@ Many regressions begin right after image/config updates.
 
 ```bash
 az webapp deployment list-publishing-profiles --resource-group "$RG" --name "$APP_NAME"
-az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME"
+az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table
 ```
 
 | Command | Purpose |
@@ -118,9 +118,10 @@ az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME"
 | `az webapp deployment list-publishing-profiles --resource-group "$RG" --name "$APP_NAME"` | Lists publishing profiles for this web app so you can inspect deployment endpoints and publishing configuration. |
 | `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
 | `--name "$APP_NAME"` | Targets this web app. |
-| `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME"` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags so you can see what changed near the incident, without printing values that may be secrets. |
 | `--resource-group "$RG" --name "$APP_NAME"` | Looks up the resource in this resource group. |
 | `--name "$APP_NAME"` | Targets this web app. |
+| `--query "[].{name:name, slotSetting:slotSetting}" --output table` | Projects only the name and slot-sticky flag of each setting; app setting values can be connection strings, keys, or tokens and are intentionally excluded from this shareable diagnostic. To check one specific non-secret setting's value, filter on its name, e.g. `--query "[?name=='FUNCTIONS_WORKER_RUNTIME'].value" --output tsv`. |
 
 - Good signal: no impactful change near incident start.
 - Bad signal: incident starts immediately after deployment or critical setting change.

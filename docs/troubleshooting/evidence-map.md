@@ -88,7 +88,7 @@ Set the blade-level `Time range` to match each query's `| where TimeGenerated > 
 | Was there a deployment? | Activity Log | `az monitor activity-log list --resource-group <resource-group> --offset 24h --status Succeeded` | `AppServicePlatformLogs` |
 | Was health check failing? | Platform health signals | `az webapp show --resource-group <resource-group> --name <app-name>` | `AppServicePlatformLogs` |
 | Was slot swap involved? | Activity Log + swap events | `az webapp deployment slot list --resource-group <resource-group> --name <app-name>` | `AppServicePlatformLogs` |
-| Was there a config change? | Activity Log + app settings snapshot | `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | `AppServicePlatformLogs` |
+| Was there a config change? | Activity Log + app settings snapshot | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | `AppServicePlatformLogs` |
 | Was the container killed? | Platform + console kill messages | `az webapp log tail --resource-group <resource-group> --name <app-name>` | `AppServicePlatformLogs` |
 | Were there network errors? | Console logs | `az webapp log tail --resource-group <resource-group> --name <app-name>` | `AppServiceConsoleLogs` |
 | Did warm-up fail during swap? | swap diagnostics + startup logs | `az monitor activity-log list --resource-group <resource-group> --offset 6h` | `AppServicePlatformLogs` |
@@ -446,18 +446,21 @@ AppServicePlatformLogs
 ### CLI
 
 ```bash
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az monitor activity-log list --resource-group <resource-group> --offset 24h
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags so you can spot what changed, without printing values that may be secrets. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "[].{name:name, slotSetting:slotSetting}" --output table` | Projects only the name and slot-sticky flag of each setting; app setting values can be connection strings, keys, or tokens and are intentionally excluded from this shareable diagnostic. To check one specific non-secret setting's value, filter on its name, e.g. `--query "[?name=='FUNCTIONS_WORKER_RUNTIME'].value" --output tsv`. |
 | `az monitor activity-log list --resource-group <resource-group> --offset 24h` | Lists recent control-plane operations in the resource group so you can correlate symptoms with restarts, deployments, or configuration changes. |
 | `--resource-group <resource-group> --offset 24h` | Scopes the activity-log search to this resource group. |
 | `--offset 24h` | Limits the activity-log query to this recent time window. |
+
+If confirming a config-change hypothesis requires seeing an actual secret-bearing value (connection string, key, token), run that value-bearing read locally only, write the output to a path outside the repository with `umask 077`, never paste it into tickets, chat, or support evidence, and delete it after use.
 
 ### KQL
 
