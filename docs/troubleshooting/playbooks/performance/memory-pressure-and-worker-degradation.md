@@ -237,7 +237,7 @@ AppServicePlatformLogs
 
 ```bash
 az webapp config show --resource-group <resource-group> --name <app-name>
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp log tail --resource-group <resource-group> --name <app-name>
 az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuPercentage,MemoryPercentage" --interval PT1M --aggregation Average
 ```
@@ -247,9 +247,11 @@ az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuP
 | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+| `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
 | `az webapp log tail --resource-group <resource-group> --name <app-name>` | Streams live web app logs so you can watch startup, runtime, or dependency errors as they happen. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the web app in this resource group. |
 | `--name <app-name>` | Targets this web app. |
@@ -259,7 +261,7 @@ az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuP
 | `--interval PT1M` | Samples the metrics at this time granularity. |
 | `--aggregation Average` | Returns these aggregation(s) for each metric time bucket. |
 
-**Example Output (sanitized)**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 ```text
 $ az webapp config show --resource-group <resource-group> --name <app-name>
@@ -269,11 +271,11 @@ $ az webapp config show --resource-group <resource-group> --name <app-name>
   "http20Enabled": true
 }
 
-$ az webapp config appsettings list --resource-group <resource-group> --name <app-name>
-[
-  {"name": "WEBSITES_PORT", "value": "8000"},
-  {"name": "SCM_DO_BUILD_DURING_DEPLOYMENT", "value": "false"}
-]
+$ az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
+Name                             SlotSetting
+-------------------------------  -------------
+WEBSITES_PORT                    False
+SCM_DO_BUILD_DURING_DEPLOYMENT    False
 
 $ az monitor metrics list --resource <app-service-plan-resource-id> --metric "CpuPercentage,MemoryPercentage" --interval PT1M --aggregation Average
 timestamp                  CpuPercentage_Average   MemoryPercentage_Average
@@ -406,7 +408,7 @@ timestamp                  CpuPercentage_Average   MemoryPercentage_Average
     - CLI (runtime and startup config):
     ```bash
     az webapp config show --resource-group <resource-group> --name <app-name>
-    az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
     ```
 
     | Command | Purpose |
@@ -414,9 +416,11 @@ timestamp                  CpuPercentage_Average   MemoryPercentage_Average
     | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
-    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
+    | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+    | `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
 
     - Validate effective process settings (`workers`, `threads`, `timeout`) against measured memory per worker and plan limits.
 

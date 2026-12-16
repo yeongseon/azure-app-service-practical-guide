@@ -156,7 +156,7 @@ Scope `Metrics` to the app rather than the plan and chart `Http5xx` with `Sum` a
 ```
 
 !!! tip "How to Read This"
-    `499` responses near ~4.9 seconds on `/slow` indicate clients gave up waiting before the app completed work. Combined with sync workers and only three worker processes, this is strong evidence of H1 (worker concurrency exhaustion) under burst traffic.
+    `499` responses near ~4.9 seconds on `/slow` indicate clients gave up waiting before the app completed work. Combined with the `sync` worker class shown above, this is evidence consistent with H1 (worker concurrency exhaustion) under burst traffic; use the complete startup logs or `appCommandLine` to confirm the configured worker count before calculating concurrency.
 
 ### KQL Queries with Example Output
 
@@ -214,7 +214,7 @@ AppServiceConsoleLogs
 | order by TimeGenerated asc
 ```
 
-**Example Output:**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 | TimeGenerated | Level | ResultDescription |
 |---|---|---|
@@ -225,7 +225,7 @@ AppServiceConsoleLogs
 | 2026-04-04 11:14:18 | Error | [2026-04-04 11:14:18 +0000] [1893] [INFO] Booting worker with pid: 1893 |
 
 !!! tip "How to Read This"
-    Only three sync workers means at most three requests can execute concurrently per instance without queue delay. Bursty `/slow` traffic will quickly saturate this model and surface timeout-driven failures.
+    The excerpt identifies the `sync` worker class and shows two worker boot lines. Use the complete startup logs or `appCommandLine` to establish the configured worker count before calculating concurrency; do not infer three workers from this excerpt.
 
 ### CLI Investigation Commands
 
@@ -233,8 +233,9 @@ AppServiceConsoleLogs
 # Validate runtime stack and startup command (worker model evidence)
 az webapp config show --resource-group <resource-group> --name <app-name> --query "{linuxFxVersion:linuxFxVersion,appCommandLine:appCommandLine,alwaysOn:alwaysOn}" --output table
 
-# Check worker and timeout-related app settings
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' || name=='GUNICORN_CMD_ARGS' || name=='WEBSITES_PORT' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
+# Check documented port and startup-timeout settings. Inspect Gunicorn
+# worker/thread arguments through appCommandLine and startup logs.
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' || name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table
 
 # Inspect scale and plan context for burst periods
 az webapp show --resource-group <resource-group> --name <app-name> --query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}" --output table
@@ -247,10 +248,10 @@ az webapp show --resource-group <resource-group> --name <app-name> --query "{sta
 | `--name <app-name> --query "{linuxFxVersion:linuxFxVersion,appCommandLine:appCommandLine,alwaysOn:alwaysOn}" --output table` | Targets this web app. |
 | `--query "{linuxFxVersion:linuxFxVersion,appCommandLine:appCommandLine,alwaysOn:alwaysOn}"` | Projects only the runtime stack, startup command line, and Always On fields from the site configuration. |
 | `--output table` | Formats the selected site-configuration fields as a table. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists selected worker/concurrency, port, and startup-timeout app settings so you can inspect settings that affect load behavior. |
-| `--resource-group <resource-group> --name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Looks up the resource in this resource group. |
-| `--name <app-name> --query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Targets this web app. |
-| `--query "[?name=='PYTHON_GUNICORN_CUSTOM_THREAD_NUM' \|\| name=='GUNICORN_CMD_ARGS' \|\| name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters the app-settings list to `PYTHON_GUNICORN_CUSTOM_THREAD_NUM`, `GUNICORN_CMD_ARGS`, `WEBSITES_PORT`, and `WEBSITES_CONTAINER_START_TIME_LIMIT`, then projects each setting's name and value. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Lists only the documented `WEBSITES_PORT` and `WEBSITES_CONTAINER_START_TIME_LIMIT` app settings so you can inspect port and startup-timeout configuration that affect load behavior; Gunicorn worker/thread arguments are inspected through `appCommandLine` and startup logs instead, since Gunicorn's own settings are arbitrary user-defined values that can hold anything. |
+| `--resource-group <resource-group> --name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Looks up the resource in this resource group. |
+| `--name <app-name> --query "[?name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}" --output table` | Targets this web app. |
+| `--query "[?name=='WEBSITES_PORT' \|\| name=='WEBSITES_CONTAINER_START_TIME_LIMIT'].{name:name,value:value}"` | Filters the app-settings list to `WEBSITES_PORT` and `WEBSITES_CONTAINER_START_TIME_LIMIT`, then projects each setting's name and value. |
 | `--output table` | Formats the app-settings result for quick reading in this investigation. |
 | `az webapp show --resource-group <resource-group> --name <app-name> --query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}" --output table` | Shows the running state, parent App Service Plan, and hostnames so you can place burst failures in plan context. |
 | `--resource-group <resource-group> --name <app-name> --query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}" --output table` | Looks up the resource in this resource group. |
@@ -258,7 +259,7 @@ az webapp show --resource-group <resource-group> --name <app-name> --query "{sta
 | `--query "{state:state,serverFarmId:serverFarmId,hostNames:hostNames}"` | Projects only the app state, plan resource ID, and configured hostnames. |
 | `--output table` | Formats the projected web app fields as a table for quick reading. |
 
-**Example Output:**
+**Illustrative example output (synthetic; not captured from Azure):**
 
 ```text
 LinuxFxVersion    AppCommandLine                               AlwaysOn
@@ -267,7 +268,6 @@ PYTHON|3.11       gunicorn --bind 0.0.0.0:8000 src.app:app    True
 
 Name                              Value
 --------------------------------  ----------------------------
-GUNICORN_CMD_ARGS                 --workers 3 --worker-class sync --timeout 30
 WEBSITES_PORT                     8000
 WEBSITES_CONTAINER_START_TIME_LIMIT 230
 
@@ -321,7 +321,7 @@ Running  /subscriptions/<subscription-id>/resourceGroups/<resource-group>/provid
     - CLI (effective runtime/config):
     ```bash
     az webapp config show --resource-group <resource-group> --name <app-name>
-    az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
     ```
 
     | Command | Purpose |
@@ -329,7 +329,11 @@ Running  /subscriptions/<subscription-id>/resourceGroups/<resource-group>/provid
     | `az webapp config show --resource-group <resource-group> --name <app-name>` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
-    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
+    | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
+    | `--name <app-name>` | Targets this web app. |
+    | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+    | `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
 
@@ -362,13 +366,17 @@ Running  /subscriptions/<subscription-id>/resourceGroups/<resource-group>/provid
     ```
     - CLI (capture app settings related to dependency timeouts/retries):
     ```bash
-    az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
     az webapp show --resource-group <resource-group> --name <app-name>
     ```
 
     | Command | Purpose |
     |---------|---------|
-    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
+    | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
+    | `--name <app-name>` | Targets this web app. |
+    | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+    | `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
     | `az webapp show --resource-group <resource-group> --name <app-name>` | Shows the web app resource so you can inspect the current control-plane configuration and state. |
@@ -446,13 +454,17 @@ Running  /subscriptions/<subscription-id>/resourceGroups/<resource-group>/provid
     ```
     - CLI (outbound-related app config and restart action if needed):
     ```bash
-    az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+    az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
     az webapp restart --resource-group <resource-group> --name <app-name>
     ```
 
     | Command | Purpose |
     |---------|---------|
-    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+    | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
+    | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
+    | `--name <app-name>` | Targets this web app. |
+    | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+    | `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
     | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
     | `--name <app-name>` | Targets this web app. |
     | `az webapp restart --resource-group <resource-group> --name <app-name>` | Restarts the web app so you can test whether the symptom temporarily clears after a fresh worker/container start. |
