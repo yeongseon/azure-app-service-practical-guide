@@ -226,16 +226,18 @@ AppServicePlatformLogs
 ### CLI Investigation Commands
 
 ```bash
-az webapp config appsettings list --resource-group <resource-group> --name <app-name>
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp log tail --resource-group <resource-group> --name <app-name>
 az webapp ssh --resource-group <resource-group> --name <app-name>
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name>` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+| `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
 | `az webapp log tail --resource-group <resource-group> --name <app-name>` | Streams live web app logs so you can watch startup, runtime, or dependency errors as they happen. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the web app in this resource group. |
 | `--name <app-name>` | Targets this web app. |
@@ -307,15 +309,17 @@ $ du -sh /home/site/wwwroot/*
     ```
     - CLI (inspect settings and stream logs):
     ```bash
-    az webapp config appsettings list --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;
+    az webapp config appsettings list --resource-group &lt;resource-group&gt; --name &lt;app-name&gt; --query "[].{name:name, slotSetting:slotSetting}" --output table
     az webapp log tail --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;
     ```
 
     | Command | Purpose |
     |---------|---------|
-    | `az webapp config appsettings list --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Lists the app settings currently applied to this web app so you can inspect runtime or deployment configuration. |
+    | `az webapp config appsettings list --resource-group &lt;resource-group&gt; --name &lt;app-name&gt; --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
     | `--resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Looks up the resource in this resource group. |
     | `--name &lt;app-name&gt;` | Targets this web app. |
+    | `--query "[].{name:name, slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print. |
+    | `--output table` | Formats the name/slotSetting projection as a table for quick scanning. |
     | `az webapp log tail --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Streams live web app logs so you can watch startup, runtime, or dependency errors as they happen. |
     | `--resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Looks up the web app in this resource group. |
     | `--name &lt;app-name&gt;` | Targets this web app. |
