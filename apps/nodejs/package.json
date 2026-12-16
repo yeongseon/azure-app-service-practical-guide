@@ -39,6 +39,7 @@
     "@azure/msal-node": "^7.1.0",
     "@azure/monitor-opentelemetry": {
       "@opentelemetry/instrumentation-http": "^0.223.2"
-    }
+    },
+    "semver": "^7.8.6"
   }
 }
