@@ -375,6 +375,7 @@ Authentication and identity:
 az webapp auth show \
   --resource-group $RG \
   --name $APP_NAME \
+  --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" \
   --output json
 
 az webapp identity show \
@@ -386,6 +387,7 @@ az webapp identity show \
 | Command | Description |
 |---|---|
 | `az webapp auth show ...` | Retrieves the effective App Service Authentication configuration so you can verify the platform auth policy that is currently active. |
+| `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only the diagnostic fields, excluding the full V1 payload, which can contain provider secrets such as `clientSecret`. |
 | `az webapp identity show ...` | Retrieves the current managed identity configuration so you can verify the app still has the expected identity assignment. |
 
 Access restrictions:

@@ -319,10 +319,18 @@ Running  True       <app-name>.azurewebsites.net
 
 ```bash
 # Export critical app settings for both slots (local only: outside the repo, owner-readable only)
-umask 077
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-production.txt
+(
+  umask 077
+  production_file=$(mktemp /tmp/drift-production.XXXXXX.json)
+  staging_file=$(mktemp /tmp/drift-staging.XXXXXX.json)
 
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-staging.txt
+  az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output json > "$production_file"
+
+  az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' || name=='REDIS_CONNECTION_STRING' || name=='KEY_VAULT_URI' || name=='API_BASE_URL' || name=='WEBSITE_SWAP_WARMUP_PING_PATH' || name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output json > "$staging_file"
+
+  echo "$production_file"
+  echo "$staging_file"
+)
 
 # Validate identity used by app
 az webapp identity show --resource-group <resource-group> --name <app-name> --output table
@@ -330,27 +338,29 @@ az webapp identity show --resource-group <resource-group> --name <app-name> --ou
 # Validate role assignments for production-scoped dependencies
 az role assignment list --assignee <object-id> --scope /subscriptions/<subscription-id>/resourceGroups/<resource-group> --all --output table
 
-# After comparing /tmp/drift-production.txt and /tmp/drift-staging.txt locally, delete them
-rm -f /tmp/drift-production.txt /tmp/drift-staging.txt
+# After comparing the two generated drift files locally, delete them
+rm -f /tmp/drift-production.*.json /tmp/drift-staging.*.json
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `umask 077` | Sets the file-creation mask so the redirected output files below are created readable and writable by the owner only. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-production.txt` | Lists app settings so you can verify the effective configuration keys involved in this scenario, redirecting the value-bearing output to a path outside the repository instead of printing it to the terminal. |
+| `umask 077` | Sets the file-creation mask so the generated output files below are created readable and writable by the owner only. |
+| `production_file=$(mktemp /tmp/drift-production.XXXXXX.json)` | Creates a fresh, unpredictably named, owner-only file to receive the production capture, so `umask 077` cannot be defeated by a pre-existing path. |
+| `staging_file=$(mktemp /tmp/drift-staging.XXXXXX.json)` | Creates a fresh, unpredictably named, owner-only file to receive the staging capture. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output json > "$production_file"` | Lists app settings so you can verify the effective configuration keys involved in this scenario, redirecting the value-bearing output to the fresh `mktemp` file instead of printing it to the terminal. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
 | `--query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
-| `--output table` | Formats the command output as a readable table for quick triage. |
-| `> /tmp/drift-production.txt` | Redirects the value-bearing table output to a file outside the repository instead of the terminal, so it does not land in a transcript or support evidence. |
-| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output table > /tmp/drift-staging.txt` | Lists app settings so you can verify the effective configuration keys involved in this scenario, redirecting the value-bearing output to a path outside the repository instead of printing it to the terminal. |
+| `--output json` | Formats the command output as JSON for the redirected file. |
+| `> "$production_file"` | Redirects the value-bearing JSON output to the generated, owner-only file instead of the terminal, so it does not land in a transcript or support evidence. |
+| `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <staging-slot> --query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}" --output json > "$staging_file"` | Lists app settings so you can verify the effective configuration keys involved in this scenario, redirecting the value-bearing output to the fresh `mktemp` file instead of printing it to the terminal. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot <staging-slot>` | Scopes the read or update to this deployment slot instead of the production slot. |
 | `--query "[?name=='DB_CONNECTION_STRING' \|\| name=='REDIS_CONNECTION_STRING' \|\| name=='KEY_VAULT_URI' \|\| name=='API_BASE_URL' \|\| name=='WEBSITE_SWAP_WARMUP_PING_PATH' \|\| name=='WEBSITE_SWAP_WARMUP_PING_STATUSES'].{name:name,value:value,slotSetting:slotSetting}"` | Filters the returned list with JMESPath, then projects only the named fields into a smaller object per item. |
-| `--output table` | Formats the command output as a readable table for quick triage. |
-| `> /tmp/drift-staging.txt` | Redirects the value-bearing table output to a file outside the repository instead of the terminal, so it does not land in a transcript or support evidence. |
+| `--output json` | Formats the command output as JSON for the redirected file. |
+| `> "$staging_file"` | Redirects the value-bearing JSON output to the generated, owner-only file instead of the terminal, so it does not land in a transcript or support evidence. |
 | `az webapp identity show --resource-group <resource-group> --name <app-name> --output table` | Shows the web app managed identity so you can verify which principal App Service is using. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
@@ -359,25 +369,60 @@ rm -f /tmp/drift-production.txt /tmp/drift-staging.txt
 | `--assignee <object-id>` | Limits the role-assignment lookup to the specified principal or object ID. |
 | `--scope /subscriptions/<subscription-id>/resourceGroups/<resource-group>` | Limits the role-assignment lookup to this Azure resource scope. |
 | `--all` | Includes all visible assignments for the specified principal instead of a narrower default result set. |
-| `--output table` | Formats the command output as a readable table for quick triage. |
-| `rm -f /tmp/drift-production.txt /tmp/drift-staging.txt` | Deletes the local, owner-only capture files after the drift comparison is done, so they are not left on disk. |
+| `echo "$production_file"` | Prints the generated file path (not its contents) so you know which path to inspect locally. |
+| `echo "$staging_file"` | Prints the generated file path (not its contents) so you know which path to inspect locally. |
+| `az webapp identity show --resource-group <resource-group> --name <app-name> --output table` | Shows the web app managed identity so you can verify which principal App Service is using. |
+| `az role assignment list --assignee <object-id> --scope /subscriptions/<subscription-id>/resourceGroups/<resource-group> --all --output table` | Lists role assignments for the specified principal so you can see what access that identity already has. |
+| `rm -f /tmp/drift-production.*.json /tmp/drift-staging.*.json` | Deletes the local, owner-only capture files after the drift comparison is done, so they are not left on disk. |
 
-**Example Output (contents of the local `/tmp/drift-*.txt` files, not printed to the terminal):**
+**Example Output (contents of the local, `mktemp`-generated `/tmp/drift-production.*.json` and `/tmp/drift-staging.*.json` files, not printed to the terminal):**
 
 ```text
-Name                             Value                                           SlotSetting
--------------------------------  ----------------------------------------------  -----------
-DB_CONNECTION_STRING             Server=tcp:prod-db.database.windows.net;...    False
-KEY_VAULT_URI                    https://kv-prod.vault.azure.net/               True
-WEBSITE_SWAP_WARMUP_PING_PATH    /diag/env                                      True
-WEBSITE_SWAP_WARMUP_PING_STATUSES 200                                            True
+[
+  {
+    "name": "DB_CONNECTION_STRING",
+    "value": "Server=tcp:prod-db.database.windows.net;...",
+    "slotSetting": false
+  },
+  {
+    "name": "KEY_VAULT_URI",
+    "value": "https://kv-prod.vault.azure.net/",
+    "slotSetting": true
+  },
+  {
+    "name": "WEBSITE_SWAP_WARMUP_PING_PATH",
+    "value": "/diag/env",
+    "slotSetting": true
+  },
+  {
+    "name": "WEBSITE_SWAP_WARMUP_PING_STATUSES",
+    "value": "200",
+    "slotSetting": true
+  }
+]
 
-Name                             Value                                           SlotSetting
--------------------------------  ----------------------------------------------  -----------
-DB_CONNECTION_STRING             Server=tcp:staging-db.database.windows.net;... False
-KEY_VAULT_URI                    https://kv-staging.vault.azure.net/            True
-WEBSITE_SWAP_WARMUP_PING_PATH    /diag/env                                      True
-WEBSITE_SWAP_WARMUP_PING_STATUSES 200                                            True
+[
+  {
+    "name": "DB_CONNECTION_STRING",
+    "value": "Server=tcp:staging-db.database.windows.net;...",
+    "slotSetting": false
+  },
+  {
+    "name": "KEY_VAULT_URI",
+    "value": "https://kv-staging.vault.azure.net/",
+    "slotSetting": true
+  },
+  {
+    "name": "WEBSITE_SWAP_WARMUP_PING_PATH",
+    "value": "/diag/env",
+    "slotSetting": true
+  },
+  {
+    "name": "WEBSITE_SWAP_WARMUP_PING_STATUSES",
+    "value": "200",
+    "slotSetting": true
+  }
+]
 ```
 
 !!! tip "How to Read This"
@@ -536,10 +581,15 @@ AppServiceConsoleLogs
 ```bash
 az webapp identity show --resource-group <resource-group> --name <app-name>
 az role assignment list --assignee <object-id> --scope /subscriptions/<subscription-id>/resourceGroups/<resource-group> --all
-az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}" --output table
+(
+  umask 077
+  connection_file=$(mktemp /tmp/drift-connection-string.XXXXXX.json)
+  az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}" --output json > "$connection_file"
+  echo "$connection_file"
+)
 ```
 
-The connection-string query above returns the value for the one named connection string so you can confirm it actually resolves in the production slot context; it is scoped to that single name instead of the full `connection-string list` output, and must still be handled under the same local-only guidance as the [Focused Drift Diff](#cli-investigation-commands-focused-drift-diff) capture above.
+The connection-string query above returns the value for the one named connection string so you can confirm it actually resolves in the production slot context; it is scoped to that single name instead of the full `connection-string list` output, written with a fresh `mktemp` file under `umask 077` instead of printed to the terminal, and must still be handled under the same local-only guidance as the [Focused Drift Diff](#cli-investigation-commands-focused-drift-diff) capture above. Delete the generated file once the comparison is done.
 
 | Command | Purpose |
 |---------|---------|
@@ -550,12 +600,15 @@ The connection-string query above returns the value for the one named connection
 | `--assignee <object-id>` | Limits the role-assignment lookup to the specified principal or object ID. |
 | `--scope /subscriptions/<subscription-id>/resourceGroups/<resource-group>` | Limits the role-assignment lookup to this Azure resource scope. |
 | `--all` | Includes all visible assignments for the specified principal instead of a narrower default result set. |
-| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}" --output table` | Lists connection strings and filters to the single named connection string under investigation, so no other connection-string value is printed alongside it. |
+| `umask 077` | Sets the file-creation mask so the generated output file below is created readable and writable by the owner only. |
+| `connection_file=$(mktemp /tmp/drift-connection-string.XXXXXX.json)` | Creates a fresh, unpredictably named, owner-only file to receive the connection-string capture, so `umask 077` cannot be defeated by a pre-existing path. |
+| `az webapp config connection-string list --resource-group <resource-group> --name <app-name> --slot production --query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}" --output json > "$connection_file"` | Lists connection strings and filters to the single named connection string under investigation, redirecting the value-bearing output to the fresh `mktemp` file instead of printing it to the terminal. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `--slot production` | Targets the production slot explicitly. |
-| `--query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}"` | Filters the returned list to the one named connection string, then projects its name, value, type (aliased as `connectionType` so it renders in table output, since Azure CLI hides a bare `type` key), and slot-sticky flag. |
-| `--output table` | Formats the command output as a readable table for quick triage. |
+| `--query "[?name=='<connection-string-name>'].{name:name,value:value,connectionType:type,slotSetting:slotSetting}"` | Filters the returned list to the one named connection string, then projects its name, value, type (aliased as `connectionType` because Azure CLI hides a bare `type` key), and slot-sticky flag. |
+| `--output json` | Formats the command output as JSON for the redirected file. |
+| `> "$connection_file"` | Redirects the value-bearing JSON output to the generated, owner-only file instead of the terminal, so it does not land in a transcript or support evidence. |
 
 ### Normal vs Abnormal Comparison
 

@@ -158,7 +158,7 @@ Log stream with the `Runtime` radio selected is the live tail to keep open while
 
 ```bash
 az webapp show --resource-group <resource-group> --name <app-name>
-az webapp auth show --resource-group <resource-group> --name <app-name>
+az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp deployment slot list --resource-group <resource-group> --name <app-name>
 ```
@@ -168,9 +168,11 @@ az webapp deployment slot list --resource-group <resource-group> --name <app-nam
 | `az webapp show --resource-group <resource-group> --name <app-name>` | Shows the web app resource so you can inspect the current site configuration and host bindings before deeper auth checks. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
-| `az webapp auth show --resource-group <resource-group> --name <app-name>` | Shows the App Service authentication (Easy Auth) configuration for the app. |
+| `az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json` | Shows only the diagnostic fields of the App Service authentication (Easy Auth) configuration, without the full V1 payload, which can contain provider secrets. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
+| `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only whether authentication is enabled, the configured provider, and the unauthenticated-client action, excluding provider secrets such as `clientSecret`. |
+| `--output json` | Formats the projected auth fields as JSON. |
 | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app settings so you can verify the effective configuration keys involved in this scenario, projected to names and slot-setting flags only so no value (including auth secrets) is printed. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
@@ -224,7 +226,7 @@ AppServiceAuthenticationLogs
 
 ```bash
 # Inspect effective auth settings
-az webapp auth show --resource-group <resource-group> --name <app-name> --output json
+az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json
 
 # Check HTTPS enforcement and host-related configuration
 az webapp show --resource-group <resource-group> --name <app-name> --query "{defaultHostName:defaultHostName,httpsOnly:httpsOnly,hostNames:hostNames}" --output json
@@ -236,10 +238,11 @@ az webapp config appsettings list --resource-group <resource-group> --name <app-
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp auth show --resource-group <resource-group> --name <app-name> --output json` | Shows the App Service authentication (Easy Auth) configuration for the app. |
+| `az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json` | Shows only the diagnostic fields of the App Service authentication (Easy Auth) configuration, without the full V1 payload, which can contain provider secrets. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
-| `--output json` | Formats the command output as JSON for full-fidelity inspection. |
+| `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only whether authentication is enabled, the configured provider, and the unauthenticated-client action, excluding provider secrets such as `clientSecret`. |
+| `--output json` | Formats the projected auth fields as JSON. |
 | `az webapp show --resource-group <resource-group> --name <app-name> --query "{defaultHostName:defaultHostName,httpsOnly:httpsOnly,hostNames:hostNames}" --output json` | Shows the hostname and HTTPS settings that must align with the redirect and callback URLs in use. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |

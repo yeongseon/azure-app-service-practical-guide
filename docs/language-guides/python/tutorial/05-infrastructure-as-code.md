@@ -166,8 +166,7 @@ Masked output excerpt:
 ```json
 {
   "linuxFxVersion": "PYTHON|3.11",
-  "appCommandLine": "gunicorn --bind=0.0.0.0:$PORT src.app:app",
-  "id": "/subscriptions/<subscription-id>/resourceGroups/rg-flask-tutorial/providers/Microsoft.Web/sites/app-flask-tutorial-abc123/config/web"
+  "appCommandLine": "gunicorn --bind=0.0.0.0:$PORT src.app:app"
 }
 ```
 
