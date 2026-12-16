@@ -93,14 +93,16 @@ flowchart TD
     az webapp auth show \
         --resource-group $RG \
         --name $APP_NAME \
+        --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" \
         --output json
     ```
 
     | Command | Purpose |
     |---------|---------|
-    | `az webapp auth show --resource-group $RG --name $APP_NAME --output json` | Shows the App Service authentication (Easy Auth) configuration for the app. |
+    | `az webapp auth show --resource-group $RG --name $APP_NAME --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json` | Shows only the diagnostic fields of the App Service authentication (Easy Auth) configuration; the full V1 payload can contain provider secrets and is not projected. |
     | `--resource-group $RG` | Selects the resource group that contains the target web app or related resource. |
     | `--name $APP_NAME` | Specifies the target web app name for this command. |
+    | `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only the enabled flag, default provider, and unauthenticated-client behavior. |
     | `--output json` | Formats the command output as JSON for full-fidelity inspection. |
 
 2. **Inspect Microsoft provider settings**
@@ -109,14 +111,16 @@ flowchart TD
     az webapp auth microsoft show \
         --resource-group $RG \
         --name $APP_NAME \
+        --query "{enabled:enabled,clientId:clientId,issuer:registration.openIdIssuer}" \
         --output json
     ```
 
     | Command | Purpose |
     |---------|---------|
-    | `az webapp auth microsoft show --resource-group $RG --name $APP_NAME --output json` | Shows the Microsoft identity provider configuration used by App Service authentication. |
+    | `az webapp auth microsoft show --resource-group $RG --name $APP_NAME --query "{enabled:enabled,clientId:clientId,issuer:registration.openIdIssuer}" --output json` | Shows only the diagnostic fields of the Microsoft identity provider configuration; the full V1 payload can contain `clientSecret` and is not projected. |
     | `--resource-group $RG` | Selects the resource group that contains the target web app or related resource. |
     | `--name $APP_NAME` | Specifies the target web app name for this command. |
+    | `--query "{enabled:enabled,clientId:clientId,issuer:registration.openIdIssuer}"` | Projects only the enabled flag, client ID, and OpenID issuer, excluding the client secret. |
     | `--output json` | Formats the command output as JSON for full-fidelity inspection. |
 
 3. **Confirm app state and hostnames used in callback URLs**
@@ -232,14 +236,16 @@ requests
 az webapp auth show \
     --resource-group $RG \
     --name $APP_NAME \
+    --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" \
     --output json
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp auth show --resource-group $RG --name $APP_NAME --output json` | Shows the App Service authentication (Easy Auth) configuration for the app. |
+| `az webapp auth show --resource-group $RG --name $APP_NAME --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json` | Shows only the diagnostic fields of the App Service authentication (Easy Auth) configuration; the full V1 payload can contain provider secrets and is not projected. |
 | `--resource-group $RG` | Selects the resource group that contains the target web app or related resource. |
 | `--name $APP_NAME` | Specifies the target web app name for this command. |
+| `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only the enabled flag, default provider, and unauthenticated-client behavior. |
 | `--output json` | Formats the command output as JSON for full-fidelity inspection. |
 
 Sample output:
@@ -247,7 +253,7 @@ Sample output:
 ```json
 {
   "enabled": true,
-  "runtimeVersion": "~1",
+  "defaultProvider": "azureactivedirectory",
   "unauthenticatedClientAction": "RedirectToLoginPage"
 }
 ```
@@ -262,14 +268,16 @@ Interpretation:
 az webapp auth microsoft show \
     --resource-group $RG \
     --name $APP_NAME \
+    --query "{enabled:enabled,clientId:clientId,issuer:registration.openIdIssuer}" \
     --output json
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp auth microsoft show --resource-group $RG --name $APP_NAME --output json` | Shows the Microsoft identity provider configuration used by App Service authentication. |
+| `az webapp auth microsoft show --resource-group $RG --name $APP_NAME --query "{enabled:enabled,clientId:clientId,issuer:registration.openIdIssuer}" --output json` | Shows only the diagnostic fields of the Microsoft identity provider configuration; the full V1 payload can contain `clientSecret` and is not projected. |
 | `--resource-group $RG` | Selects the resource group that contains the target web app or related resource. |
 | `--name $APP_NAME` | Specifies the target web app name for this command. |
+| `--query "{enabled:enabled,clientId:clientId,issuer:registration.openIdIssuer}"` | Projects only the enabled flag, client ID, and OpenID issuer, excluding the client secret. |
 | `--output json` | Formats the command output as JSON for full-fidelity inspection. |
 
 Sample output:
@@ -278,10 +286,7 @@ Sample output:
 {
   "clientId": "<app-registration-client-id>",
   "enabled": true,
-  "loginParameters": [],
-  "registration": {
-    "openIdIssuer": "https://login.microsoftonline.com/<tenant-id>/v2.0"
-  }
+  "issuer": "https://login.microsoftonline.com/<tenant-id>/v2.0"
 }
 ```
 

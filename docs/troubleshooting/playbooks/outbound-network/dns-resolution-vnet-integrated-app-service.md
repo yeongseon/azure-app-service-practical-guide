@@ -430,15 +430,20 @@ AppServiceHTTPLogs
 1. Compare DNS settings between working and failing apps:
 
 ```bash
-az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?contains(name, 'DNS')]"
+az webapp config appsettings list \
+  --resource-group "$RG" \
+  --name "$APP_NAME" \
+  --query "[?name=='WEBSITE_DNS_SERVER' || name=='WEBSITE_DNS_ALT_SERVER'].{name:name,value:value}" \
+  --output table
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config appsettings list --resource-group "$RG" --name "$APP_NAME" --query "[?contains(name, 'DNS')]"` | Lists only app settings whose names contain `DNS` so you can compare resolver-related overrides between apps. |
-| `--resource-group "$RG" --name "$APP_NAME" --query "[?contains(name, 'DNS')]"` | Looks up the resource in this resource group. |
-| `--name "$APP_NAME" --query "[?contains(name, 'DNS')]"` | Targets this web app. |
-| `--query "[?contains(name, 'DNS')]"` | Filters the app-settings list to keys whose names contain `DNS`. |
+| `az webapp config appsettings list` | Lists the current app settings configured on the web app. |
+| `--resource-group "$RG"` | Looks up the resource in this resource group. |
+| `--name "$APP_NAME"` | Targets this web app. |
+| `--query "[?name=='WEBSITE_DNS_SERVER' \|\| name=='WEBSITE_DNS_ALT_SERVER'].{name:name,value:value}"` | Filters the app-settings list to only the two documented DNS override settings, by exact name. |
+| `--output table` | Formats the settings list as a readable table. |
 
 2. Capture runtime lookup output from the app container (SSH/Kudu) repeatedly for affected names.
 3. Validate whether fallback resolver behavior is expected in your architecture (for example when primary custom DNS is unavailable).

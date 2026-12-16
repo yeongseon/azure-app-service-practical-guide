@@ -168,13 +168,21 @@ az webapp config appsettings set \
 3. Validate successful dependency call.
 
 ```bash
-az webapp config appsettings list --resource-group "$RESOURCE_GROUP_NAME" --name "$WEB_APP_NAME" --output table
+az webapp config appsettings list \
+  --resource-group "$RESOURCE_GROUP_NAME" \
+  --name "$WEB_APP_NAME" \
+  --query "[?name=='ConnectionStrings__MainDb'].{name:name,value:value,slotSetting:slotSetting}" \
+  --output table
 ```
+
+This query reads only the tutorial's Key Vault reference setting (`ConnectionStrings__MainDb`); unrelated app settings are excluded from the output.
+
 | Flag | Description |
 |---|---|
 | `az webapp config appsettings list` | Lists the current app settings configured on the web app. |
 | `--resource-group "$RESOURCE_GROUP_NAME"` | Targets the resource group that contains the app. |
 | `--name "$WEB_APP_NAME"` | Selects the web app whose settings will be listed. |
+| `--query "[?name=='ConnectionStrings__MainDb'].{name:name,value:value,slotSetting:slotSetting}"` | Filters to only the Key Vault reference setting used in this tutorial. |
 | `--output table` | Formats the settings list as a readable table. |
 
 
