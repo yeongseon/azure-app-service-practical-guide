@@ -203,12 +203,14 @@ Review auth configuration:
 az webapp auth show \
   --resource-group $RG \
   --name $APP_NAME \
+  --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" \
   --output json
 ```
 
 | Command | Purpose | Key flags |
 |---|---|---|
 | `az webapp auth show` | Review the current Easy Auth configuration | Returns provider settings, enabled state, and unauthenticated action for audit |
+| `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only the diagnostic fields, excluding the full V1 payload, which can contain provider secrets such as `clientSecret` |
 
 !!! info "Platform auth and app auth must be intentional"
     If you combine Easy Auth with custom in-app authorization logic, clearly define responsibility boundaries to avoid conflicting behavior.

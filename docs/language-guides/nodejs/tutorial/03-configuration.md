@@ -90,17 +90,20 @@ In App Service, Application Settings are injected into your Node.js app as stand
 az webapp config appsettings list \
   --resource-group $RG \
   --name $APP_NAME \
+  --query "[].{name:name,slotSetting:slotSetting}" \
   --output table
 ```
 
 | Command/Code | Purpose |
 |--------------|---------|
-| `az webapp config appsettings list ... --output table` | Lists the current App Service application settings in table form |
+| `az webapp config appsettings list` | Lists the current App Service application settings |
+| `--query "[].{name:name,slotSetting:slotSetting}"` | Projects only the setting name and slot-sticky flag, excluding the `value` field so connection strings, keys, and tokens never print |
+| `--output table` | Formats the name/slotSetting projection as a table for quick scanning |
 
-!!! warning "Value column can expose secrets"
-    This command's `Value` column (shown in the captured output below) includes every setting value, including connection strings, keys, or tokens if present. The command above is kept as-shown because it matches the dated capture that follows; for everyday shareable diagnostics or support evidence, add `--query "[].{name:name, slotSetting:slotSetting}"` to list only names and slot-stickiness.
+!!! note "Historical capture used `--output table` without `--query`"
+    The dated capture below reproduces an earlier, unprojected `az webapp config appsettings list --resource-group $RG --name $APP_NAME --output table` run from 2026-05-01. Its `Value` column is non-secret (`NODE_ENV`, `LOG_LEVEL`, `TELEMETRY_MODE`, and similar build/runtime flags), and the output is preserved verbatim as dated evidence rather than rewritten. For any new run, use the projected command above, which never prints the `value` field.
 
-**Example output:**
+**Example output (historical, unprojected capture):**
 <!-- Verified: real az CLI output from koreacentral, 2026-05-01 -->
 ```
 Name                                SlotSetting    Value

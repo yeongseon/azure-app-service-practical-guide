@@ -142,7 +142,6 @@ az webapp deploy --resource-group $RG --name $APP_NAME --src-path ./deploy.zip -
 az webapp deployment source config-local-git --resource-group $RG --name $APP_NAME --output json
 az webapp deployment source show --resource-group $RG --name $APP_NAME --output json
 az webapp log deployment list --resource-group $RG --name $APP_NAME --output table
-az webapp deployment list-publishing-profiles --resource-group $RG --name $APP_NAME --xml --output json
 ```
 
 | Command | Description |
@@ -151,7 +150,28 @@ az webapp deployment list-publishing-profiles --resource-group $RG --name $APP_N
 | `az webapp deployment source config-local-git --resource-group $RG --name $APP_NAME --output json` | Enables a local Git deployment endpoint for the web app. |
 | `az webapp deployment source show --resource-group $RG --name $APP_NAME --output json` | Shows the current deployment source configuration for the app. |
 | `az webapp log deployment list --resource-group $RG --name $APP_NAME --output table` | Lists recorded deployment runs and their status. |
-| `az webapp deployment list-publishing-profiles --resource-group $RG --name $APP_NAME --xml --output json` | Retrieves the publishing profiles, including deployment endpoints and credentials, in XML form. |
+
+!!! note "Publishing profiles carry plaintext deployment credentials"
+    `az webapp deployment list-publishing-profiles` returns the FTP and Git/MSDeploy credentials (including the plaintext password) for the app, so treat it the same as the value-bearing app-settings snapshot above: run it locally only, write it to a fresh owner-only file, never paste it into chat, tickets, or support evidence, and delete the file after use.
+
+    ```bash
+    (
+      umask 077
+      profile_file=$(mktemp /tmp/publish-profile.XXXXXX.xml)
+      az webapp deployment list-publishing-profiles --resource-group $RG --name $APP_NAME --xml --output json > "$profile_file"
+      echo "$profile_file"
+    )
+    ```
+
+    | Command | Description |
+    |---|---|
+    | `( ... )` | Runs the enclosed commands in a subshell so `umask 077` affects only this capture and does not change the umask for the rest of your shell session. |
+    | `umask 077` | Restricts the default permissions for files this shell creates, so the file `mktemp` creates next is owner-only from the moment it exists. |
+    | `profile_file=$(mktemp /tmp/publish-profile.XXXXXX.xml)` | Creates a new, uniquely named, owner-only-permission file and captures its path, instead of redirecting into a possibly pre-existing file with looser permissions. |
+    | `az webapp deployment list-publishing-profiles --resource-group $RG --name $APP_NAME --xml --output json > "$profile_file"` | Retrieves the publishing profiles, including deployment endpoints and credentials, in XML form, and writes them only to the freshly created local file. |
+    | `--xml --output json` | Requests the XML publish-profile document wrapped as a JSON string. |
+
+    Note the printed `$profile_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
 
 ## Monitoring
 

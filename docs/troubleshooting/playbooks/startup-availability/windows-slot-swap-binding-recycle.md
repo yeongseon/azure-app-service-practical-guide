@@ -168,7 +168,7 @@ Temporal adjacency is not causation. Without evidence that distinguishes the bin
 
 ```bash
 az monitor activity-log list --resource-group <resource-group> --start-time <incident-start-utc> --end-time <incident-end-utc> --query "[?contains(operationName.value, 'Microsoft.Web/sites/slots/slotsswap/action')]" --output json
-az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <slot-name> --output json
+az webapp config appsettings list --resource-group <resource-group> --name <app-name> --slot <slot-name> --query "[?name=='WEBSITE_ADD_SITENAME_BINDINGS_IN_APPHOST_CONFIG'].{name:name,value:value,slotSetting:slotSetting}" --output table
 az webapp config hostname list --resource-group <resource-group> --webapp-name <app-name> --slot <slot-name> --output json
 ```
 
@@ -180,7 +180,9 @@ az webapp config hostname list --resource-group <resource-group> --webapp-name <
 | `--end-time <incident-end-utc>` | Sets the end of the UTC evidence window. |
 | `--query "[?contains(operationName.value, 'Microsoft.Web/sites/slots/slotsswap/action')]"` | Filters Activity Log output to slot-swap operations. |
 | `--output json` | Preserves structured fields for evidence review. |
-| `az webapp config appsettings list` | Captures each slot's effective app-setting entries. |
+| `az webapp config appsettings list` | Captures the selected slot's effective value for `WEBSITE_ADD_SITENAME_BINDINGS_IN_APPHOST_CONFIG` only. |
+| `--query "[?name=='WEBSITE_ADD_SITENAME_BINDINGS_IN_APPHOST_CONFIG'].{name:name,value:value,slotSetting:slotSetting}"` | Filters the app-settings list to the single setting this investigation requires, excluding every other setting. |
+| `--output table` | Formats the filtered app-settings result as a readable table. |
 | `az webapp config hostname list` | Captures the selected slot's hostname-binding inventory. |
 | `--name <app-name>` | Selects the parent web app. |
 | `--webapp-name <app-name>` | Selects the parent web app for the hostname command. |

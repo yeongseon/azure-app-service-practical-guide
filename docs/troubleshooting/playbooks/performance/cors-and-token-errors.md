@@ -174,7 +174,7 @@ Log stream with the `Runtime` radio selected is the live tail for app-emitted lo
 
 ```bash
 az webapp cors show --resource-group <resource-group> --name <app-name>
-az webapp auth show --resource-group <resource-group> --name <app-name>
+az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table
 az webapp show --resource-group <resource-group> --name <app-name>
 ```
@@ -184,9 +184,11 @@ az webapp show --resource-group <resource-group> --name <app-name>
 | `az webapp cors show --resource-group <resource-group> --name <app-name>` | Shows the platform CORS allowed-origins configuration for this web app. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
-| `az webapp auth show --resource-group <resource-group> --name <app-name>` | Shows the App Service authentication and authorization configuration for this web app. |
+| `az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json` | Shows only the diagnostic fields of the App Service authentication configuration, without the full V1 payload, which can contain provider secrets. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
+| `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only whether authentication is enabled, the configured provider, and the unauthenticated-client action, excluding provider secrets such as `clientSecret`. |
+| `--output json` | Formats the projected auth fields as JSON. |
 | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[].{name:name, slotSetting:slotSetting}" --output table` | Lists app setting names and slot-sticky flags only, so you can inventory configuration without printing any secret values. |
 | `--resource-group <resource-group> --name <app-name>` | Looks up the resource in this resource group. |
 | `--name <app-name>` | Targets this web app. |
@@ -342,12 +344,12 @@ AppServiceAuthenticationLogs
 # Check platform CORS configuration
 az webapp cors show --resource-group <resource-group> --name <app-name> --output json
 
-# Check App Service authentication/authorization config, including whether built-in
-# authentication is enabled, the configured provider, and allowed token audiences.
+# Check whether built-in authentication is enabled, the configured provider,
+# and the unauthenticated-client action.
 # az webapp auth show is the documented surface for all of this; WEBSITE_AUTH_ENABLED
 # is a read-only variable injected into the app environment, not a reliable entry in
 # the stored app-settings list, so do not use appsettings list to check it.
-az webapp auth show --resource-group <resource-group> --name <app-name> --output json
+az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json
 
 # Presence-only check for any other auth-related app setting, without printing values
 az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?contains(name, 'AUTH_')].{name:name}" --output table
@@ -359,10 +361,11 @@ az webapp config appsettings list --resource-group <resource-group> --name <app-
 | `--resource-group <resource-group> --name <app-name> --output json` | Looks up the resource in this resource group. |
 | `--name <app-name> --output json` | Targets this web app. |
 | `--output json` | Formats the CORS configuration as JSON so you can inspect exact origin strings. |
-| `az webapp auth show --resource-group <resource-group> --name <app-name> --output json` | Shows the App Service authentication and authorization configuration for this web app -- whether authentication is enabled, the configured identity provider, and allowed token audiences -- through the documented `az webapp auth show` command rather than an app-setting name query. |
+| `az webapp auth show --resource-group <resource-group> --name <app-name> --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" --output json` | Shows only the diagnostic fields of the App Service authentication configuration -- whether authentication is enabled, the configured identity provider, and the unauthenticated-client action -- without the full V1 payload, which can contain provider secrets. |
 | `--resource-group <resource-group> --name <app-name> --output json` | Looks up the resource in this resource group. |
 | `--name <app-name> --output json` | Targets this web app. |
-| `--output json` | Formats the auth configuration as JSON so you can inspect the effective policy in detail. |
+| `--query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}"` | Projects only the enabled flag, default provider, and unauthenticated-client behavior. |
+| `--output json` | Formats the projected auth fields as JSON. |
 | `az webapp config appsettings list --resource-group <resource-group> --name <app-name> --query "[?contains(name, 'AUTH_')].{name:name}" --output table` | Lists the names of every auth-related app setting present, with no values, so you can spot an unexpected setting (for example a client secret) without printing it. |
 | `--resource-group <resource-group> --name <app-name> --query "[?contains(name, 'AUTH_')].{name:name}" --output table` | Looks up the resource in this resource group. |
 | `--name <app-name> --query "[?contains(name, 'AUTH_')].{name:name}" --output table` | Targets this web app. |

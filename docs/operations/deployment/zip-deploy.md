@@ -192,7 +192,13 @@ az webapp show \
 az webapp config appsettings list \
   --resource-group $RG \
   --name $APP_NAME \
-  --query "[?name=='WEBSITE_RUN_FROM_PACKAGE' || name=='SCM_DO_BUILD_DURING_DEPLOYMENT']" \
+  --query "[?name=='WEBSITE_RUN_FROM_PACKAGE'].name" \
+  --output table
+
+az webapp config appsettings list \
+  --resource-group $RG \
+  --name $APP_NAME \
+  --query "[?name=='SCM_DO_BUILD_DURING_DEPLOYMENT'].{name:name,value:value}" \
   --output table
 ```
 
@@ -204,7 +210,8 @@ az webapp config appsettings list \
 | `--query "{state:state,host:defaultHostName}"` | Narrows the output to app state and default hostname. |
 | `--output json` | Formats the result as JSON. |
 | `az webapp config appsettings list` | Lists current app settings for the web app. |
-| `--query "[?name=='WEBSITE_RUN_FROM_PACKAGE' || name=='SCM_DO_BUILD_DURING_DEPLOYMENT']"` | Filters the settings list to the deployment-related keys only. |
+| `--query "[?name=='WEBSITE_RUN_FROM_PACKAGE'].name"` | Confirms whether `WEBSITE_RUN_FROM_PACKAGE` is present without printing its value, because that value can be a SAS URL. |
+| `--query "[?name=='SCM_DO_BUILD_DURING_DEPLOYMENT'].{name:name,value:value}"` | Reads the value of the non-secret `SCM_DO_BUILD_DURING_DEPLOYMENT` setting. |
 | `--output table` | Formats the filtered settings in a readable table. |
 
 ## See Also

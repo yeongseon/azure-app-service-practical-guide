@@ -155,6 +155,7 @@ public sealed class ProfileController : ControllerBase
       az webapp auth show \
         --resource-group $(resourceGroupName) \
         --name $(webAppName) \
+        --query "{enabled:enabled,defaultProvider:defaultProvider,unauthenticatedClientAction:unauthenticatedClientAction}" \
         --output table
 ```
 

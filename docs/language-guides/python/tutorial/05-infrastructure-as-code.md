@@ -147,24 +147,26 @@ az deployment group create \
 ### Validate applied runtime settings
 
 ```bash
-az webapp config show --resource-group $RG --name $APP_NAME
-az webapp config appsettings list --resource-group $RG --name $APP_NAME
+az webapp config show --resource-group $RG --name $APP_NAME --query "{linuxFxVersion:linuxFxVersion, appCommandLine:appCommandLine}" --output json
+az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='APP_ENV' || name=='SCM_DO_BUILD_DURING_DEPLOYMENT']" --output json
 ```
 
 | Command | Purpose |
 |---------|---------|
-| `az webapp config show --resource-group $RG --name $APP_NAME` | Retrieves the current runtime configuration for the web app. |
-| `az webapp config appsettings list --resource-group $RG --name $APP_NAME` | Lists the app settings currently applied to the web app. |
+| `az webapp config show --resource-group $RG --name $APP_NAME --query "{linuxFxVersion:linuxFxVersion, appCommandLine:appCommandLine}" --output json` | Retrieves the current runtime stack and startup command for the web app. |
+| `--query "{linuxFxVersion:linuxFxVersion, appCommandLine:appCommandLine}"` | Filters the response to the two runtime properties you want to validate. |
+| `az webapp config appsettings list --resource-group $RG --name $APP_NAME --query "[?name=='APP_ENV' || name=='SCM_DO_BUILD_DURING_DEPLOYMENT']" --output json` | Lists only the two app settings the Bicep template defines, so no other value is printed. |
+| `--query "[?name=='APP_ENV' || name=='SCM_DO_BUILD_DURING_DEPLOYMENT']"` | Filters the settings list to the named entries. |
 | `--resource-group $RG` | Targets the tutorial resource group. |
 | `--name $APP_NAME` | Targets the selected App Service app. |
+| `--output json` | Returns the validation result in JSON format. |
 
 Masked output excerpt:
 
 ```json
 {
   "linuxFxVersion": "PYTHON|3.11",
-  "appCommandLine": "gunicorn --bind=0.0.0.0:$PORT src.app:app",
-  "id": "/subscriptions/<subscription-id>/resourceGroups/rg-flask-tutorial/providers/Microsoft.Web/sites/app-flask-tutorial-abc123/config/web"
+  "appCommandLine": "gunicorn --bind=0.0.0.0:$PORT src.app:app"
 }
 ```
 

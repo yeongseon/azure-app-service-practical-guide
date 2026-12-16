@@ -314,15 +314,28 @@ AppServiceHTTPLogs
 
 ```bash
 # Download and inspect deployed web.config from Kudu (manual check in SCM site)
-az webapp deployment list-publishing-profiles --resource-group <resource-group> --name <app-name>
+(
+  umask 077
+  profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)
+  az webapp deployment list-publishing-profiles \
+    --resource-group <resource-group> \
+    --name <app-name> \
+    --output json > "$profile_file"
+  echo "$profile_file"
+)
 
 # Reconfirm startup failure signature in live logs
 az webapp log tail --resource-group <resource-group> --name <app-name>
 ```
 
+Note the printed `$profile_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
+
 | Command | Purpose |
 |---------|---------|
-| `az webapp deployment list-publishing-profiles --resource-group <resource-group> --name <app-name>` | Fetches publishing profiles so you can authenticate to Kudu or inspect deployment endpoints. |
+| `( ... )` | Runs the enclosed commands in a subshell so `umask 077` affects only this capture, not the rest of your shell session. |
+| `umask 077` | Restricts default file permissions so the file `mktemp` creates next is owner-only from the moment it exists. |
+| `profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)` | Creates a new, uniquely named, owner-only-permission file instead of redirecting into a possibly pre-existing file with looser permissions. |
+| `az webapp deployment list-publishing-profiles --resource-group <resource-group> --name <app-name> --output json > "$profile_file"` | Writes publishing profiles (including plaintext deployment credentials) to the restricted local file only, never to shared output. |
 | `--resource-group <resource-group>` | Selects the resource group that contains the target web app or related resource. |
 | `--name <app-name>` | Specifies the target web app name for this command. |
 | `az webapp log tail --resource-group <resource-group> --name <app-name>` | Streams live app and platform log output from the target web app while you reproduce the issue. |
