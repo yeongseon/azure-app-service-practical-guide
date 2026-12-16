@@ -428,18 +428,28 @@ $ du -sh /home/site/wwwroot/*
     ```
     - CLI (recent deployments and config drift checks):
     ```bash
-    az webapp deployment list-publishing-profiles --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;
+    (
+      umask 077
+      profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)
+      az webapp deployment list-publishing-profiles \
+        --resource-group &lt;resource-group&gt; \
+        --name &lt;app-name&gt; \
+        --output json > "$profile_file"
+      echo "$profile_file"
+    )
     az webapp config show --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;
     ```
 
+    Note the printed `$profile_file` path, never paste the raw output into chat, tickets, or support evidence, and delete that file after use.
+
     | Command | Purpose |
     |---------|---------|
-    | `az webapp deployment list-publishing-profiles --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Lists publishing profiles for this web app so you can inspect deployment endpoints and publishing configuration. |
-    | `--resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Looks up the resource in this resource group. |
-    | `--name &lt;app-name&gt;` | Targets this web app. |
+    | `( ... )` | Runs the enclosed commands in a subshell so `umask 077` affects only this capture, not the rest of your shell session. |
+    | `umask 077` | Restricts default file permissions so the file `mktemp` creates next is owner-only from the moment it exists. |
+    | `profile_file=$(mktemp /tmp/publish-profile.XXXXXX.json)` | Creates a new, uniquely named, owner-only-permission file instead of redirecting into a possibly pre-existing file with looser permissions. |
+    | `az webapp deployment list-publishing-profiles --resource-group &lt;resource-group&gt; --name &lt;app-name&gt; --output json > "$profile_file"` | Writes publishing profiles (including plaintext deployment credentials) to the restricted local file only, never to shared output. |
+    | `--resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Looks up the resource in this resource group and targets this web app. |
     | `az webapp config show --resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Shows the web app's site configuration so you can inspect runtime, startup, logging, or auth settings. |
-    | `--resource-group &lt;resource-group&gt; --name &lt;app-name&gt;` | Looks up the resource in this resource group. |
-    | `--name &lt;app-name&gt;` | Targets this web app. |
 
 ## 7. Likely Root Cause Patterns
 

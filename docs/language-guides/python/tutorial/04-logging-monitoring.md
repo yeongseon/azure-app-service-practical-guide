@@ -651,7 +651,7 @@ graph TD
 
 ### Verify the Connection
 
-`APPLICATIONINSIGHTS_CONNECTION_STRING` holds a secret-capable connection string, so this check projects only `name` to confirm presence without printing the value:
+This check needs only presence, so it projects `name` and avoids printing the Application Insights connection string.
 
 ```bash
 az webapp config appsettings list \
@@ -666,7 +666,6 @@ az webapp config appsettings list \
 | `--resource-group $RG` | Targets the resource group that contains the app. |
 | `--name $APP_NAME` | Selects the web app whose settings should be inspected. |
 | `--query "[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING'].name"` | Confirms the App Insights connection string setting is present, without printing its value. |
-| `--query "[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING']"` | Filters the settings list to only the Application Insights connection string entry. |
 
 ### Access Application Insights
 

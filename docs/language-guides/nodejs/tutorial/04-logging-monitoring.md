@@ -598,7 +598,7 @@ graph TD
 
 ### Verify the Connection
 
-`APPLICATIONINSIGHTS_CONNECTION_STRING` holds a secret-capable connection string, so this check projects only `name` to confirm presence without printing the value:
+This check needs only presence, so it projects `name` and avoids printing the Application Insights connection string.
 
 ```bash
 az webapp config appsettings list \
